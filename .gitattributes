@@ -1,0 +1,10 @@
+# Keep language detection unambiguous: this is a Python project.
+* text=auto eol=lf
+
+*.py    text diff=python linguist-language=Python
+*.md    text linguist-documentation
+docs/** linguist-documentation
+
+# The sample feed is data, not source.
+examples/sample_utility/*.csv linguist-data
+examples/sample_utility/*.csv text
