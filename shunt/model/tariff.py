@@ -74,7 +74,7 @@ class FixedCharge(RateComponent):
     basis: str = "day"
 
     def __post_init__(self) -> None:
-        super().__post_init__()
+        RateComponent.__post_init__(self)
         if self.basis not in ("day", "period"):
             raise TariffError("fixed charge basis must be 'day' or 'period'", code=self.code, basis=self.basis)
         if self.rate.value < 0:
@@ -98,7 +98,7 @@ class EnergyCharge(RateComponent):
     direction: Direction = Direction.IMPORT
 
     def __post_init__(self) -> None:
-        super().__post_init__()
+        RateComponent.__post_init__(self)
         if self.tou_period is not None:
             object.__setattr__(self, "tou_period", normalise_id(self.tou_period, "period name"))
         if self.rate.per.dimension is not Unit.KWH.dimension:
@@ -147,7 +147,7 @@ class BlockEnergyCharge(RateComponent):
     tou_period: str | None = None
 
     def __post_init__(self) -> None:
-        super().__post_init__()
+        RateComponent.__post_init__(self)
         if not self.blocks:
             raise TariffError("block charge has no blocks", code=self.code)
         if self.basis not in ("period", "day"):
@@ -189,7 +189,7 @@ class DemandCharge(RateComponent):
     minimum_kw: Decimal | None = None
 
     def __post_init__(self) -> None:
-        super().__post_init__()
+        RateComponent.__post_init__(self)
         if self.tou_period is not None:
             object.__setattr__(self, "tou_period", normalise_id(self.tou_period, "period name"))
         for name in ("ratchet_percent", "minimum_kw"):
@@ -224,7 +224,7 @@ class ReactiveCharge(RateComponent):
     power_factor_threshold: Decimal = Decimal("0.95")
 
     def __post_init__(self) -> None:
-        super().__post_init__()
+        RateComponent.__post_init__(self)
         threshold = to_decimal(self.power_factor_threshold)
         if not 0 < threshold <= 1:
             raise TariffError("power factor threshold must be in (0, 1]", code=self.code)
@@ -242,7 +242,7 @@ class MinimumCharge(RateComponent):
     amount: Money = Money.zero()
 
     def __post_init__(self) -> None:
-        super().__post_init__()
+        RateComponent.__post_init__(self)
         if self.amount.is_negative:
             raise TariffError("minimum charge must not be negative", code=self.code)
 
@@ -259,7 +259,7 @@ class ExportCredit(RateComponent):
     tou_period: str | None = None
 
     def __post_init__(self) -> None:
-        super().__post_init__()
+        RateComponent.__post_init__(self)
         if self.tou_period is not None:
             object.__setattr__(self, "tou_period", normalise_id(self.tou_period, "period name"))
         if self.rate.value < 0:
