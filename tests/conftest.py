@@ -15,6 +15,8 @@ from shunt.config import EngineConfig, lookup_zone
 from shunt.core.identity import ChannelKey
 from shunt.model.calendarspec import DaySchedule, Season, TouCalendar, TouWindow
 from shunt.model.enums import DayType, PeriodKind
+from shunt.model.quality import Quality
+from shunt.series.frame import IntervalSeries
 
 UTC = timezone.utc
 
@@ -36,6 +38,28 @@ def config(utc_zone):
 
 def instant(year=2026, month=1, day=1, hour=0, minute=0):
     return datetime(year, month, day, hour, minute, tzinfo=UTC)
+
+
+def series(values, start=None, resolution=60, key=None, quality=Quality.ACTUAL):
+    """A dense series from a list of numbers."""
+
+    return IntervalSeries.from_values(
+        start or instant(),
+        resolution,
+        values,
+        quality=quality,
+        key=key,
+    )
+
+
+def daily_series(days=3, per_hour=1, start=None, resolution=60):
+    """A repeating flat-ish daily shape, useful for aggregation tests."""
+
+    shape = [per_hour * (2 if 8 <= hour < 20 else 1) for hour in range(24)]
+    values = []
+    for day in range(days):
+        values.extend(value + day for value in shape)
+    return series(values, start=start, resolution=resolution)
 
 
 def two_period_calendar(code="TOU"):
