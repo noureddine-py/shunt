@@ -65,7 +65,10 @@ class ConsumptionSpan:
             return Quantity.zero(self.quantity.unit)
         if overlap == self.days:
             return self.quantity
-        return self.quantity * (Decimal(overlap) / Decimal(self.days))
+        # Multiply before dividing: (q * days_in) / days is exact for the
+        # common case where the split lands on a whole number of kilowatt
+        # hours, while q * (days_in / days) is not.
+        return Quantity(self.quantity.value * Decimal(overlap) / Decimal(self.days), self.quantity.unit)
 
     def describe(self) -> str:
         rollover = " (rolled over)" if self.rolled_over else ""
