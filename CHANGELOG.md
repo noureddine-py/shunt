@@ -4,6 +4,14 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) loosely; a version is
 tagged when a layer of the engine becomes usable on its own.
 
+## 0.2.0
+
+* Derivation: consumption from register reads including rollover, demand with
+  ratchets, import/export netting, distribution losses.
+* Tariffs: effective-dated versions, time-of-use calendars, block structures,
+  demand ratchets, reactive charges, export credits, minimum bills.
+* The rating engine, and the determinants it is priced against.
+
 ## 0.1.0
 
 * Core: identifiers, diagnostics, registries, RFC 4180 delimited text.
