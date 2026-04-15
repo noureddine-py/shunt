@@ -1,0 +1,137 @@
+"""Coercing text into domain values.
+
+Every field read from a file passes through here.  The functions raise
+:class:`~shunt.errors.IngestError` with the column and line attached rather
+than returning ``None``, because a silently defaulted field is the hardest
+kind of billing bug to find months later.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Callable, TypeVar
+
+from ..core.textio import Row
+from ..errors import DataError, IngestError
+from ..timeutil import parse_date, parse_instant
+from ..units import to_decimal
+
+__all__ = [
+    "field_decimal",
+    "field_int",
+    "field_bool",
+    "field_date",
+    "field_instant",
+    "field_enum",
+    "field_text",
+    "optional_decimal",
+    "optional_date",
+    "optional_int",
+]
+
+T = TypeVar("T")
+
+_TRUE = {"1", "true", "t", "yes", "y", "on"}
+_FALSE = {"0", "false", "f", "no", "n", "off"}
+
+
+def _fail(row: Row, column: str, message: str, value: str) -> IngestError:
+    return IngestError(message, column=column, line=row.line, value=value)
+
+
+def field_text(row: Row, column: str, default: str | None = None) -> str:
+    value = row.values.get(column, "").strip()
+    if not value:
+        if default is None:
+            raise _fail(row, column, "required field is empty", value)
+        return default
+    return value
+
+
+def field_decimal(row: Row, column: str, default: Decimal | None = None) -> Decimal:
+    raw = row.values.get(column, "").strip()
+    if not raw:
+        if default is None:
+            raise _fail(row, column, "required number is empty", raw)
+        return default
+    try:
+        return to_decimal(raw)
+    except DataError as exc:
+        raise _fail(row, column, "not a number", raw) from exc
+
+
+def optional_decimal(row: Row, column: str) -> Decimal | None:
+    raw = row.values.get(column, "").strip()
+    if not raw:
+        return None
+    return field_decimal(row, column)
+
+
+def field_int(row: Row, column: str, default: int | None = None) -> int:
+    raw = row.values.get(column, "").strip()
+    if not raw:
+        if default is None:
+            raise _fail(row, column, "required integer is empty", raw)
+        return default
+    try:
+        return int(raw)
+    except ValueError as exc:
+        raise _fail(row, column, "not an integer", raw) from exc
+
+
+def optional_int(row: Row, column: str) -> int | None:
+    raw = row.values.get(column, "").strip()
+    return field_int(row, column) if raw else None
+
+
+def field_bool(row: Row, column: str, default: bool | None = None) -> bool:
+    raw = row.values.get(column, "").strip().lower()
+    if not raw:
+        if default is None:
+            raise _fail(row, column, "required flag is empty", raw)
+        return default
+    if raw in _TRUE:
+        return True
+    if raw in _FALSE:
+        return False
+    raise _fail(row, column, "not a yes/no value", raw)
+
+
+def field_date(row: Row, column: str, default: date | None = None) -> date:
+    raw = row.values.get(column, "").strip()
+    if not raw:
+        if default is None:
+            raise _fail(row, column, "required date is empty", raw)
+        return default
+    try:
+        return parse_date(raw)
+    except DataError as exc:
+        raise _fail(row, column, "not a date", raw) from exc
+
+
+def optional_date(row: Row, column: str) -> date | None:
+    raw = row.values.get(column, "").strip()
+    return field_date(row, column) if raw else None
+
+
+def field_instant(row: Row, column: str) -> datetime:
+    raw = row.values.get(column, "").strip()
+    if not raw:
+        raise _fail(row, column, "required timestamp is empty", raw)
+    try:
+        return parse_instant(raw)
+    except DataError as exc:
+        raise _fail(row, column, "not a timestamp", raw) from exc
+
+
+def field_enum(row: Row, column: str, parser: Callable[[str], T], default: T | None = None) -> T:
+    raw = row.values.get(column, "").strip()
+    if not raw:
+        if default is None:
+            raise _fail(row, column, "required value is empty", raw)
+        return default
+    try:
+        return parser(raw)
+    except DataError as exc:
+        raise _fail(row, column, str(exc), raw) from exc
