@@ -1,0 +1,7 @@
+meter_id,channel_id,kind,direction,multiplier,register_digits,resolution_minutes
+M-1001,1,energy,import,1,5,60
+M-1002,1,energy,import,1,5,60
+M-2001,1,energy,import,1,6,60
+M-3001,1,energy,import,1,6,60
+M-3001,2,energy,export,1,6,60
+M-4001,1,energy,import,1,6,

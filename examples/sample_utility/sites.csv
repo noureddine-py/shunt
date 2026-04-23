@@ -1,0 +1,6 @@
+site_id,name,customer_class,voltage,profile_class,feeder_id,connected_on,floor_area_sqm
+S-1001,12 Elm Row,residential,secondary,domestic_unrestricted,F-01,2019-04-02,86
+S-1002,14 Elm Row,residential,secondary,domestic_two_rate,F-01,2018-11-19,104
+S-2001,Kerr Street Bakery,small_commercial,secondary,non_domestic,F-01,2021-06-14,310
+S-3001,Northgate Works,industrial,primary,non_domestic,F-02,2015-02-01,4200
+S-4001,Allotment Pump House,agricultural,secondary,non_domestic,F-02,2020-08-30,

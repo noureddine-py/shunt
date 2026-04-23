@@ -1,0 +1,6 @@
+meter_id,site_id,serial,status,installed_on
+M-1001,S-1001,EL-88412,active,2019-04-02
+M-1002,S-1002,EL-88507,active,2018-11-19
+M-2001,S-2001,CT-20114,active,2021-06-14
+M-3001,S-3001,CT-30820,active,2015-02-01
+M-4001,S-4001,MD-11902,active,2020-08-30

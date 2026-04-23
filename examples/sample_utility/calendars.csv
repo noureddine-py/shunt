@@ -1,0 +1,20 @@
+calendar_code,name,season,season_start,season_end,day_type,period,period_kind,start_time,end_time
+TOU-STD,Standard time of use,SUMMER,06-01,09-30,weekday,OFF,off_peak,00:00,07:00
+TOU-STD,Standard time of use,SUMMER,06-01,09-30,weekday,SHOULDER,shoulder,07:00,12:00
+TOU-STD,Standard time of use,SUMMER,06-01,09-30,weekday,PEAK,on_peak,12:00,20:00
+TOU-STD,Standard time of use,SUMMER,06-01,09-30,weekday,SHOULDER,shoulder,20:00,22:00
+TOU-STD,Standard time of use,SUMMER,06-01,09-30,weekday,OFF,off_peak,22:00,24:00
+TOU-STD,Standard time of use,SUMMER,06-01,09-30,weekend,OFF,off_peak,00:00,24:00
+TOU-STD,Standard time of use,SUMMER,06-01,09-30,holiday,OFF,off_peak,00:00,24:00
+TOU-STD,Standard time of use,WINTER,10-01,05-31,weekday,OFF,off_peak,00:00,06:00
+TOU-STD,Standard time of use,WINTER,10-01,05-31,weekday,PEAK,on_peak,06:00,10:00
+TOU-STD,Standard time of use,WINTER,10-01,05-31,weekday,SHOULDER,shoulder,10:00,17:00
+TOU-STD,Standard time of use,WINTER,10-01,05-31,weekday,PEAK,on_peak,17:00,21:00
+TOU-STD,Standard time of use,WINTER,10-01,05-31,weekday,OFF,off_peak,21:00,24:00
+TOU-STD,Standard time of use,WINTER,10-01,05-31,weekend,OFF,off_peak,00:00,24:00
+TOU-STD,Standard time of use,WINTER,10-01,05-31,holiday,OFF,off_peak,00:00,24:00
+TOU-RES,Residential two rate,ALLYEAR,01-01,12-31,weekday,OFF,off_peak,00:00,16:00
+TOU-RES,Residential two rate,ALLYEAR,01-01,12-31,weekday,PEAK,on_peak,16:00,21:00
+TOU-RES,Residential two rate,ALLYEAR,01-01,12-31,weekday,OFF,off_peak,21:00,24:00
+TOU-RES,Residential two rate,ALLYEAR,01-01,12-31,weekend,OFF,off_peak,00:00,24:00
+TOU-RES,Residential two rate,ALLYEAR,01-01,12-31,holiday,OFF,off_peak,00:00,24:00

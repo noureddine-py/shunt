@@ -1,0 +1,6 @@
+agreement_id,account_id,site_id,tariff_code,start_on,end_on,contracted_demand_kw,ratchet_percent,power_factor_target
+AG-1001,A-1001,S-1001,RES-FLAT,2019-04-02,,,,
+AG-1002,A-1002,S-1002,RES-TOU,2018-11-19,,,,
+AG-2001,A-2001,S-2001,GS-BLOCK,2021-06-14,,,,
+AG-3001,A-3001,S-3001,IND-TOU,2015-02-01,,180,80,0.95
+AG-4001,A-4001,S-4001,RES-FLAT,2020-08-30,,,,

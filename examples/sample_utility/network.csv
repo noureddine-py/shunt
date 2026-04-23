@@ -1,0 +1,3 @@
+feeder_id,substation_id,name,nominal_voltage,loss_percent,substation_name,substation_voltage
+F-01,SUB-NORTH,Elm Row,primary,4.1,North Street,subtransmission
+F-02,SUB-NORTH,Northgate,primary,2.8,North Street,subtransmission

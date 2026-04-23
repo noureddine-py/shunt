@@ -1,0 +1,6 @@
+account_id,name,customer_class,currency,cycle_code,tax_zone,opened_on
+A-1001,R Ferreira,residential,USD,MONTHLY-1,CITY,2019-04-02
+A-1002,K Osei,residential,USD,MONTHLY-1,CITY,2018-11-19
+A-2001,Kerr Street Bakery Ltd,small_commercial,USD,MONTHLY-1,CITY,2021-06-14
+A-3001,Northgate Works plc,industrial,USD,MONTHLY-1,COUNTY,2015-02-01
+A-4001,Allotment Society,agricultural,USD,MONTHLY-1,COUNTY,2020-08-30
