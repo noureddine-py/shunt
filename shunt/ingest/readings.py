@@ -61,19 +61,30 @@ def _reject_duplicate_reads(reads: Sequence[RegisterRead]) -> None:
         seen.add(marker)
 
 
-def parse_intervals(text: str, default_duration: int = 30) -> tuple[IntervalRecord, ...]:
-    """Read ``intervals.csv``."""
+def parse_intervals(
+    text: str,
+    default_duration: int = 30,
+    resolutions: Mapping[ChannelKey, int] | None = None,
+) -> tuple[IntervalRecord, ...]:
+    """Read ``intervals.csv``.
+
+    Files from most head-end systems do not carry an interval length, because
+    the length is a property of the meter rather than of the reading.  When
+    the column is absent the channel's configured resolution is used, and
+    ``default_duration`` is the last resort.
+    """
 
     spec = spec_for("intervals")
     _, rows = read_records(text, required=spec.required)
     records: list[IntervalRecord] = []
     for row in rows:
         key = ChannelKey.of(field_text(row, "meter_id"), field_text(row, "channel_id"))
+        fallback = (resolutions or {}).get(key, default_duration)
         records.append(
             IntervalRecord(
                 key=key,
                 start=field_instant(row, "start"),
-                duration_minutes=field_int(row, "duration_minutes", default_duration),
+                duration_minutes=field_int(row, "duration_minutes", fallback),
                 value=field_decimal(row, "value"),
                 quality=field_enum(row, "quality", Quality.parse, Quality.ACTUAL),
                 source=field_text(row, "source", ""),

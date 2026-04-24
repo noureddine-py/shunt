@@ -146,7 +146,13 @@ def load_feed(source: FeedSource, validate: bool = True) -> Feed:
     reads_text = source.read("reads")
     reads = parse_reads(reads_text) if reads_text else ()
     intervals_text = source.read("intervals")
-    intervals = parse_intervals(intervals_text) if intervals_text else ()
+    resolutions = {
+        channel.key: channel.resolution_minutes
+        for meter in reference.meters
+        for channel in meter.channels
+        if channel.resolution_minutes is not None
+    }
+    intervals = parse_intervals(intervals_text, resolutions=resolutions) if intervals_text else ()
 
     if validate:
         reference.validate(diagnostics)
