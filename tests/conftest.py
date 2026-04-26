@@ -2,23 +2,36 @@
 
 The suite is deliberately light on fixtures: most tests build the two or
 three objects they need in the test itself, because a test that reads top to
-bottom is worth more than one that saves four lines.
+bottom is worth more than one that saves four lines.  What lives here is the
+sample feed, which is expensive to load, and the small builders that would
+otherwise be copied into every module.
 """
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
 from shunt.config import EngineConfig, lookup_zone
 from shunt.core.identity import ChannelKey
+from shunt.ingest.catalog import DirectorySource, MappingSource, load_feed
 from shunt.model.calendarspec import DaySchedule, Season, TouCalendar, TouWindow
 from shunt.model.enums import DayType, PeriodKind
 from shunt.model.quality import Quality
 from shunt.series.frame import IntervalSeries
 
+SAMPLE_DIR = Path(__file__).resolve().parent.parent / "examples" / "sample_utility"
+
 UTC = timezone.utc
+
+
+@pytest.fixture(scope="session")
+def sample_feed():
+    """The checked-in example feed, loaded once for the whole session."""
+
+    return load_feed(DirectorySource(SAMPLE_DIR))
 
 
 @pytest.fixture
@@ -89,3 +102,36 @@ def two_period_calendar(code="TOU"):
 
 def channel_key(meter="M-1", channel="1"):
     return ChannelKey.of(meter, channel)
+
+
+def minimal_feed(**overrides):
+    """A tiny in-memory feed that loads without diagnostics."""
+
+    files = {
+        "sites": "site_id,name\nS-1,Test Site\n",
+        "meters": "meter_id,site_id\nM-1,S-1\n",
+        "channels": "meter_id,channel_id,resolution_minutes\nM-1,1,60\n",
+        "accounts": "account_id,name\nA-1,Test Account\n",
+        "agreements": (
+            "agreement_id,account_id,site_id,tariff_code,start_on\n"
+            "AG-1,A-1,S-1,FLAT,2020-01-01\n"
+        ),
+        "tariffs": (
+            "tariff_code,effective_from,component_code,component_kind,rate,basis\n"
+            "FLAT,2020-01-01,SC,fixed,0.40,day\n"
+            "FLAT,2020-01-01,EN,energy,0.15,\n"
+        ),
+    }
+    files.update(overrides)
+    return load_feed(MappingSource(files))
+
+
+def interval_rows(count, value=1.0, start=None, meter="M-1", channel="1", resolution=60):
+    """Rows for an ``intervals.csv`` covering ``count`` intervals."""
+
+    cursor = start or instant()
+    lines = ["meter_id,channel_id,start,value"]
+    for _ in range(count):
+        lines.append(f"{meter},{channel},{cursor.strftime('%Y-%m-%dT%H:%M:%SZ')},{value}")
+        cursor += timedelta(minutes=resolution)
+    return "\n".join(lines) + "\n"
