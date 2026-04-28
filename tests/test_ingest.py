@@ -1,0 +1,243 @@
+"""Reading a feed."""
+
+from datetime import date
+from decimal import Decimal
+
+import pytest
+
+from shunt.core.identity import ChannelKey
+from shunt.errors import IngestError
+from shunt.ingest.catalog import DirectorySource, MappingSource, load_feed, missing_files
+from shunt.ingest.commercial import parse_accounts, parse_agreements, parse_cycles, parse_network
+from shunt.ingest.parties import parse_channels, parse_meters, parse_sites
+from shunt.ingest.readings import group_intervals, group_reads, parse_intervals, parse_reads, series_for_channel
+from shunt.ingest.reference import build_reference
+from shunt.ingest.spec import FEED_SPECS, known_files, spec_for
+from shunt.ingest.tariffs import parse_blocks, parse_calendars, parse_clock, parse_holidays, parse_tariffs
+from shunt.model.enums import ChannelKind, CustomerClass, Direction, ReadType
+from shunt.model.quality import Quality
+
+from conftest import instant, minimal_feed
+
+
+class TestSpec:
+    def test_every_spec_has_a_filename_and_required_columns(self):
+        for spec in FEED_SPECS:
+            assert spec.filename.endswith(".csv")
+            assert spec.required
+
+    def test_spec_lookup_tolerates_the_extension(self):
+        assert spec_for("reads.csv").name == "reads"
+        with pytest.raises(IngestError):
+            spec_for("invoices")
+
+    def test_known_files_lists_every_spec(self):
+        assert len(known_files()) == len(FEED_SPECS)
+
+    def test_missing_and_unknown_columns_are_reported(self):
+        spec = spec_for("sites")
+        assert spec.missing_columns(["name"]) == ("site_id",)
+        assert spec.unknown_columns(["site_id", "colour"]) == ("colour",)
+
+
+class TestParties:
+    def test_sites_parse_with_defaults_and_tags(self):
+        sites = parse_sites("site_id,name,customer_class,tags\nS-1,Elm,industrial,solar|ev\n")
+        assert sites[0].customer_class is CustomerClass.INDUSTRIAL
+        assert sites[0].has_tag("EV")
+
+    def test_duplicate_sites_are_rejected(self):
+        with pytest.raises(IngestError):
+            parse_sites("site_id\nS-1\nS-1\n")
+
+    def test_channels_take_their_unit_from_the_kind(self):
+        channels = parse_channels("meter_id,channel_id,kind,direction\nM-1,2,reactive,export\n")
+        assert channels[0].kind is ChannelKind.REACTIVE
+        assert channels[0].direction is Direction.EXPORT
+        assert not channels[0].is_interval
+
+    def test_channel_multiplier_defaults_to_one(self):
+        channels = parse_channels("meter_id,channel_id,multiplier\nM-1,1,\n")
+        assert channels[0].multiplier == Decimal(1)
+
+    def test_meters_collect_their_channels(self):
+        channels = parse_channels("meter_id,channel_id\nM-1,1\nM-1,2\n")
+        meters = parse_meters("meter_id,site_id\nM-1,S-1\n", channels)
+        assert meters[0].channel_ids == ("1", "2")
+
+    def test_a_channel_without_a_meter_is_an_error(self):
+        channels = parse_channels("meter_id,channel_id\nM-9,1\n")
+        with pytest.raises(IngestError):
+            parse_meters("meter_id,site_id\nM-1,S-1\n", channels)
+
+
+class TestCommercial:
+    def test_accounts_resolve_their_cycle(self):
+        cycles = parse_cycles("cycle_code,kind,anchor_day\nM-15,monthly,15\n")
+        accounts = parse_accounts("account_id,cycle_code\nA-1,M-15\n", cycles)
+        assert accounts[0].cycle.anchor_day == 15
+
+    def test_an_unknown_cycle_is_an_error(self):
+        with pytest.raises(IngestError):
+            parse_accounts("account_id,cycle_code\nA-1,NOPE\n", ())
+
+    def test_accounts_without_a_cycle_take_the_default(self):
+        accounts = parse_accounts("account_id\nA-1\n")
+        assert accounts[0].cycle.code == "MONTHLY-1"
+
+    def test_agreements_split_their_meter_list(self):
+        text = (
+            "agreement_id,account_id,site_id,tariff_code,start_on,meter_ids\n"
+            "AG-1,A-1,S-1,T,2026-01-01,M-1|M-2\n"
+        )
+        assert parse_agreements(text)[0].meter_ids == ("M-1", "M-2")
+
+    def test_overlapping_agreements_are_rejected(self):
+        text = (
+            "agreement_id,account_id,site_id,tariff_code,start_on\n"
+            "AG-1,A-1,S-1,T,2026-01-01\n"
+            "AG-2,A-2,S-1,T,2026-02-01\n"
+        )
+        with pytest.raises(IngestError):
+            parse_agreements(text)
+
+    def test_network_builds_substations_from_the_feeder_rows(self):
+        model = parse_network("feeder_id,substation_id,loss_percent\nF-1,SUB,3\nF-2,SUB,4\n")
+        assert len(model.substations) == 1 and len(model.feeders) == 2
+        assert model.loss_factor_for("F-2", None) == Decimal("1.04")
+
+
+class TestTariffs:
+    def test_clock_times_parse_including_midnight_end(self):
+        assert parse_clock("00:00") == 0 and parse_clock("24:00") == 1440
+        with pytest.raises(IngestError):
+            parse_clock("25:00")
+        with pytest.raises(IngestError):
+            parse_clock("noon")
+
+    def test_blocks_parse_with_an_unbounded_tail(self):
+        blocks = parse_blocks("500:0.10|*:0.20")
+        assert blocks[0].upper_kwh == Decimal(500)
+        assert blocks[1].is_final
+
+    def test_malformed_blocks_are_rejected(self):
+        with pytest.raises(IngestError):
+            parse_blocks("500-0.10")
+
+    def test_components_of_one_version_are_gathered(self):
+        text = (
+            "tariff_code,effective_from,component_code,component_kind,rate,basis,blocks\n"
+            "T,2026-01-01,SC,fixed,0.40,day,\n"
+            "T,2026-01-01,EN,block,,period,500:0.10|*:0.20\n"
+        )
+        tariff = parse_tariffs(text)[0]
+        assert len(tariff.versions) == 1
+        assert [c.code for c in tariff.versions[0].components] == ["SC", "EN"]
+
+    def test_two_effective_dates_make_two_versions(self):
+        text = (
+            "tariff_code,effective_from,effective_to,component_code,component_kind,rate\n"
+            "T,2026-01-01,2026-02-01,EN,energy,0.10\n"
+            "T,2026-02-01,,EN,energy,0.12\n"
+        )
+        tariff = parse_tariffs(text)[0]
+        assert len(tariff.versions) == 2
+        assert tariff.version_on(date(2026, 2, 15)).component("EN").rate.value == Decimal("0.12")
+
+    def test_an_unknown_component_kind_is_an_error(self):
+        text = "tariff_code,effective_from,component_code,component_kind,rate\nT,2026-01-01,X,levitation,1\n"
+        with pytest.raises(IngestError):
+            parse_tariffs(text)
+
+    def test_calendars_and_holidays_parse(self):
+        calendars = parse_calendars(
+            "calendar_code,season,season_start,season_end,day_type,period,period_kind,start_time,end_time\n"
+            "C,ALL,01-01,12-31,weekday,OFF,off_peak,00:00,24:00\n"
+        )
+        assert calendars[0].code == "C"
+        holidays = parse_holidays("calendar_code,holiday_on\nC,2026-01-01\n")
+        assert holidays["C"] == (date(2026, 1, 1),)
+
+
+class TestReadings:
+    def test_reads_parse_and_group(self):
+        reads = parse_reads(
+            "meter_id,channel_id,read_on,register,read_type\n"
+            "M-1,1,2026-01-01,100,actual\n"
+            "M-1,1,2026-02-01,180,estimated\n"
+        )
+        assert reads[1].read_type is ReadType.ESTIMATED
+        grouped = group_reads(reads)
+        assert len(grouped[ChannelKey.of("M-1", "1")]) == 2
+
+    def test_two_reads_on_one_day_are_rejected(self):
+        with pytest.raises(IngestError):
+            parse_reads(
+                "meter_id,channel_id,read_on,register\nM-1,1,2026-01-01,100\nM-1,1,2026-01-01,120\n"
+            )
+
+    def test_intervals_take_their_duration_from_the_channel(self):
+        records = parse_intervals(
+            "meter_id,channel_id,start,value\nM-1,1,2026-01-01T00:00:00Z,1\n",
+            resolutions={ChannelKey.of("M-1", "1"): 60},
+        )
+        assert records[0].duration_minutes == 60
+
+    def test_intervals_group_and_sort(self):
+        text = (
+            "meter_id,channel_id,start,value\n"
+            "M-1,1,2026-01-01T01:00:00Z,2\n"
+            "M-1,1,2026-01-01T00:00:00Z,1\n"
+        )
+        grouped = group_intervals(parse_intervals(text, default_duration=60))
+        assert [record.value for record in grouped[ChannelKey.of("M-1", "1")]] == [Decimal(1), Decimal(2)]
+
+    def test_series_for_a_channel_with_no_data_is_blank(self):
+        channels = parse_channels("meter_id,channel_id,resolution_minutes\nM-1,1,60\n")
+        built = series_for_channel({}, channels[0], instant(), instant(hour=3))
+        assert built.count == 3 and built.worst_quality() is Quality.MISSING
+
+    def test_series_for_a_channel_with_no_data_and_no_window_is_an_error(self):
+        channels = parse_channels("meter_id,channel_id,resolution_minutes\nM-1,1,60\n")
+        with pytest.raises(IngestError):
+            series_for_channel({}, channels[0])
+
+
+class TestCatalogAndReference:
+    def test_a_missing_mandatory_file_is_named(self):
+        source = MappingSource({"sites": "site_id\nS-1\n"})
+        assert "meters.csv" in missing_files(source)
+        with pytest.raises(IngestError):
+            load_feed(source)
+
+    def test_a_minimal_feed_loads_clean(self):
+        feed = minimal_feed()
+        assert not feed.diagnostics.has_errors
+        assert feed.reference.describe().startswith("1 sites")
+
+    def test_readings_for_an_unknown_channel_are_flagged(self):
+        feed = minimal_feed(
+            intervals="meter_id,channel_id,start,value\nM-9,1,2026-01-01T00:00:00Z,1\n"
+        )
+        codes = feed.diagnostics.by_code()
+        assert "reading.unknown_meter" in codes
+
+    def test_validation_catches_a_dangling_tariff(self):
+        data = build_reference(
+            sites=parse_sites("site_id\nS-1\n"),
+            accounts=parse_accounts("account_id\nA-1\n"),
+            agreements=parse_agreements(
+                "agreement_id,account_id,site_id,tariff_code,start_on\nAG-1,A-1,S-1,NOPE,2026-01-01\n"
+            ),
+        )
+        log = data.validate()
+        assert "agreement.unknown_tariff" in log.by_code()
+
+    def test_directory_source_needs_a_directory(self):
+        with pytest.raises(IngestError):
+            DirectorySource("/nowhere/at/all")
+
+    def test_sample_feed_loads_without_errors(self, sample_feed):
+        assert not sample_feed.diagnostics.has_errors
+        assert len(sample_feed.reference.sites) == 5
+        assert sample_feed.has_interval_data
