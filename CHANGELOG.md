@@ -4,6 +4,11 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) loosely; a version is
 tagged when a layer of the engine becomes usable on its own.
 
+## 0.3.0
+
+* Ingest for the twelve-table CSV feed, and the sample utility it ships with.
+* VEE: six validation rules, four estimation methods, manual edits.
+
 ## 0.2.0
 
 * Derivation: consumption from register reads including rollover, demand with
