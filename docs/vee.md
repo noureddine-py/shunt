@@ -1,0 +1,65 @@
+# Validate, estimate, edit
+
+VEE is the stage between the head-end system and the bill. It runs in that
+order and the order matters:
+
+1. **Validation** must see raw data, or a rule believes an estimate.
+2. **Estimation** must run before edits, or an interpolation overwrites a
+   hand-entered value.
+3. **Editing** runs last, because a human looking at the estimated series is
+   the final authority.
+
+`shunt.vee.pipeline.run_vee` returns every intermediate series — raw,
+validated, estimated, final — so a reviewer can see what each stage did.
+
+## Rules
+
+A rule never deletes or changes a value. It marks intervals `SUSPECT` and
+writes a diagnostic; deciding what to put in their place is estimation's job.
+Rules see the original series, not each other's output, so one rule marking an
+interval cannot hide it from the next.
+
+| rule | flags | notes |
+|---|---|---|
+| `vee.missing` | intervals the head-end never sent | nothing to downgrade |
+| `vee.negative` | negative values on an import channel | export channels exempt |
+| `vee.capacity` | intervals implying more kW than the connection can deliver | needs a declared capacity |
+| `vee.spike` | values above a multiple of the local mean | export channels exempt: generation is zero half the day |
+| `vee.flatline` | runs of identical non-zero values | a stuck register |
+| `vee.zero_run` | long runs of exact zero | reported only, not downgraded |
+
+## Estimation
+
+Four methods, with a fallback when the first cannot run:
+
+* **linear** — interpolate between the last good value before the gap and the
+  first after it. Cannot fill a gap at either end of a series.
+* **previous_day** — the same time of day, one day earlier.
+* **profile** — the average of the same slot across a supplied history.
+* **zero** — for channels where a gap really does mean nothing happened.
+
+Two rules are absolute: an estimate never overwrites a billable interval, and
+a gap longer than the policy's limit (96 intervals by default) is left alone.
+A month of missing data is an operational problem, not an arithmetic one, and
+`EstimationResult.skipped` says exactly what was left.
+
+Every filled interval is marked `ESTIMATED`. Downstream, that makes the
+determinant estimated, which makes the invoice estimated, which puts a line on
+the printed bill saying so.
+
+## Edits
+
+An edit is a human overruling the meter: a channel, an instant, a value, an
+author and a reason. Applying the same edit twice produces the same series. An
+edit for an interval the series does not contain is *rejected*, not ignored —
+it usually means the wrong period was loaded, and silently dropping it would
+leave the operator believing a correction was made.
+
+## Reading the result
+
+```sh
+python -m shunt --data examples/sample_utility vee M-1002:1 --month 2026-01
+```
+
+prints the rules that triggered, the gaps that were filled and by which
+method, and the quality of the series afterwards.

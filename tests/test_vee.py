@@ -1,0 +1,232 @@
+"""Validation, estimation and editing."""
+
+from decimal import Decimal
+
+import pytest
+
+from shunt.core.diagnostics import DiagnosticLog, Severity
+from shunt.errors import DataError
+from shunt.model.channel import Channel
+from shunt.model.enums import Direction
+from shunt.model.quality import Quality
+from shunt.series.frame import IntervalSeries
+from shunt.vee.edits import Edit, EditLog, apply_edits
+from shunt.vee.estimate import EstimationMethod, EstimationPolicy, estimate
+from shunt.vee.pipeline import VeeSettings, run_vee
+from shunt.vee.rules import (
+    CapacityRule,
+    FlatlineRule,
+    MissingDataRule,
+    NegativeValueRule,
+    SpikeRule,
+    ValidationContext,
+    ZeroRunRule,
+    run_rules,
+)
+
+from conftest import channel_key, instant, series
+
+
+def with_gap(values, indices, quality=Quality.MISSING):
+    built = series(values)
+    for index in indices:
+        built = built.replace_at(index, 0, quality)
+    return built
+
+
+class TestRules:
+    def test_missing_rule_finds_the_gaps(self):
+        outcome = MissingDataRule().check(with_gap([1, 2, 3], [1]), ValidationContext())
+        assert outcome.indices == (1,)
+
+    def test_negative_values_are_an_error_on_import(self):
+        outcome = NegativeValueRule().check(series([1, -2]), ValidationContext())
+        assert outcome.indices == (1,) and outcome.severity is Severity.ERROR
+
+    def test_negative_values_are_allowed_on_export_channels(self):
+        channel = Channel("1", "M-1", direction=Direction.EXPORT)
+        outcome = NegativeValueRule().check(series([1, -2]), ValidationContext(channel=channel))
+        assert not outcome.triggered
+
+    def test_spikes_are_measured_against_the_local_average(self):
+        built = series([1] * 20 + [50] + [1] * 20)
+        outcome = SpikeRule().check(built, ValidationContext(spike_multiple=Decimal(4)))
+        assert outcome.indices == (20,)
+
+    def test_spikes_are_not_looked_for_on_export_channels(self):
+        channel = Channel("2", "M-1", direction=Direction.EXPORT)
+        built = series([0] * 20 + [50] + [0] * 20)
+        outcome = SpikeRule().check(built, ValidationContext(channel=channel))
+        assert not outcome.triggered
+
+    def test_flatline_needs_a_run_of_equal_non_zero_values(self):
+        rule = FlatlineRule()
+        context = ValidationContext(flatline_length=3)
+        assert rule.check(series([5, 5, 5, 1]), context).indices == (0, 1, 2)
+        assert not rule.check(series([0, 0, 0, 1]), context).triggered
+        assert not rule.check(series([5, 5, 1, 1]), context).triggered
+
+    def test_zero_runs_are_reported_but_not_downgraded(self):
+        outcome = ZeroRunRule().check(series([0, 0, 0, 1]), ValidationContext(zero_run_length=3))
+        assert outcome.triggered and outcome.quality is None
+        assert outcome.apply(series([0, 0, 0, 1])).qualities[0] is Quality.ACTUAL
+
+    def test_capacity_rule_uses_the_channel_resolution(self):
+        channel = Channel("1", "M-1", resolution_minutes=30)
+        context = ValidationContext(channel=channel, capacity_kw=Decimal(10))
+        outcome = CapacityRule().check(series([4, 6], resolution=30), context)
+        assert outcome.indices == (1,)
+
+    def test_capacity_rule_is_silent_without_a_limit(self):
+        assert not CapacityRule().check(series([1000]), ValidationContext()).triggered
+
+    def test_run_rules_applies_every_flag_and_logs(self):
+        log = DiagnosticLog()
+        built = series([1, 1, 1, 1, 40, -1])
+        report = run_rules(built, ValidationContext(flatline_length=4, spike_multiple=Decimal(4)), log=log)
+        codes = {outcome.code for outcome in report.triggered}
+        assert {"vee.flatline", "vee.spike", "vee.negative"} <= codes
+        assert len(log) >= 3
+        assert report.flagged_intervals >= 5
+
+    def test_report_lookup_by_code(self):
+        report = run_rules(series([1, 2]))
+        assert report.outcome("vee.missing") is not None
+        assert report.outcome("nope") is None
+        assert report.describe() == "no rules triggered"
+
+
+class TestEstimation:
+    def test_linear_fill_interpolates_between_neighbours(self):
+        result = estimate(with_gap([10, 0, 0, 40], [1, 2]))
+        assert result.series.values == (Decimal(10), Decimal(20), Decimal(30), Decimal(40))
+        assert result.series.qualities[1] is Quality.ESTIMATED
+        assert result.filled_intervals == 2
+
+    def test_edge_gaps_are_left_alone_by_default(self):
+        result = estimate(with_gap([0, 1, 2], [0]))
+        assert result.skipped_intervals == 1
+        assert result.series.qualities[0] is Quality.MISSING
+
+    def test_edge_gaps_can_be_filled_when_allowed(self):
+        policy = EstimationPolicy(method=EstimationMethod.ZERO, allow_edges=True)
+        result = estimate(with_gap([0, 1, 2], [0]), policy)
+        assert result.filled_intervals == 1
+
+    def test_gaps_longer_than_the_policy_are_skipped(self):
+        policy = EstimationPolicy(max_gap_intervals=1)
+        result = estimate(with_gap([1, 0, 0, 4], [1, 2]), policy)
+        assert result.skipped_intervals == 2
+
+    def test_previous_day_fill_copies_the_same_time_yesterday(self):
+        values = [float(hour) for hour in range(24)] * 2
+        built = series(values)
+        built = built.replace_at(30, 0, Quality.MISSING)
+        policy = EstimationPolicy(method=EstimationMethod.PREVIOUS_DAY, fallback=EstimationMethod.NONE)
+        result = estimate(built, policy)
+        assert result.series.values[30] == Decimal(6)
+
+    def test_the_fallback_runs_when_the_first_method_cannot(self):
+        values = [1.0] * 24 + [2.0] * 24
+        built = series(values).replace_at(0, 0, Quality.MISSING)
+        policy = EstimationPolicy(
+            method=EstimationMethod.PREVIOUS_DAY,
+            fallback=EstimationMethod.ZERO,
+            allow_edges=True,
+        )
+        result = estimate(built, policy)
+        assert result.filled[0].method is EstimationMethod.ZERO
+
+    def test_profile_fill_averages_the_history(self):
+        history = series([2.0] * 24 + [4.0] * 24)
+        built = series([0.0] * 24, start=instant(day=3)).with_values(
+            [0] * 24, [Quality.MISSING] * 24
+        )
+        policy = EstimationPolicy(
+            method=EstimationMethod.PROFILE,
+            fallback=EstimationMethod.NONE,
+            allow_edges=True,
+        )
+        result = estimate(built, policy, history)
+        assert result.series.values[0] == Decimal(3)
+
+    def test_no_estimation_leaves_everything_alone(self):
+        policy = EstimationPolicy(method=EstimationMethod.NONE)
+        result = estimate(with_gap([1, 0, 3], [1]), policy)
+        assert result.filled == () and result.skipped_intervals == 1
+
+    def test_method_parsing(self):
+        assert EstimationMethod.parse("interpolate") is EstimationMethod.LINEAR
+        with pytest.raises(DataError):
+            EstimationMethod.parse("astrology")
+
+    def test_negative_gap_limits_are_refused(self):
+        with pytest.raises(DataError):
+            EstimationPolicy(max_gap_intervals=-1)
+
+
+class TestEdits:
+    def test_an_edit_replaces_one_interval(self):
+        key = channel_key()
+        built = series([1, 2, 3], key=key)
+        result = apply_edits(built, [Edit(key, instant(hour=1), 9, "meter fault", "ops")])
+        assert result.series.values[1] == Decimal(9)
+        assert result.series.qualities[1] is Quality.EDITED
+        assert result.changed == 1
+
+    def test_an_edit_outside_the_series_is_rejected(self):
+        key = channel_key()
+        built = series([1], key=key)
+        result = apply_edits(built, [Edit(key, instant(hour=9), 1)])
+        assert result.rejected and "outside" in result.rejected[0][1]
+
+    def test_an_edit_for_another_channel_is_rejected(self):
+        built = series([1], key=channel_key("M-1"))
+        result = apply_edits(built, [Edit(channel_key("M-2"), instant(), 1)])
+        assert result.rejected
+
+    def test_an_edit_must_carry_a_usable_value(self):
+        with pytest.raises(DataError):
+            Edit(channel_key(), instant(), 1, quality=Quality.MISSING)
+
+    def test_edit_log_filters(self):
+        key = channel_key()
+        log = EditLog([Edit(key, instant(), 1), Edit(channel_key("M-2"), instant(hour=2), 2)])
+        assert len(log.for_channel(key)) == 1
+        assert len(log.between(instant(hour=1), instant(hour=3))) == 1
+
+
+class TestPipeline:
+    def test_the_stages_run_in_order(self):
+        key = channel_key()
+        built = series([10, 0, 0, 40, 500], key=key)
+        built = built.replace_at(1, 0, Quality.MISSING).replace_at(2, 0, Quality.MISSING)
+        edits = [Edit(key, instant(hour=4), 45, "meter fault", "ops")]
+        outcome = run_vee(built, edits=edits)
+        assert outcome.final.values == (
+            Decimal(10),
+            Decimal(20),
+            Decimal(30),
+            Decimal(40),
+            Decimal(45),
+        )
+        assert outcome.final.qualities[4] is Quality.EDITED
+        assert outcome.is_billable
+        assert outcome.changed_intervals == 3
+
+    def test_settings_can_carry_the_channel(self):
+        channel = Channel("1", "M-1", direction=Direction.EXPORT)
+        settings = VeeSettings().for_channel(channel)
+        assert settings.validation.channel is channel
+
+    def test_estimation_can_be_switched_off(self):
+        built = with_gap([1, 0, 3], [1])
+        outcome = run_vee(built, VeeSettings().without_estimation())
+        assert not outcome.is_billable
+        assert outcome.estimation.filled == ()
+
+    def test_raw_series_is_preserved(self):
+        built = with_gap([1, 0, 3], [1])
+        outcome = run_vee(built)
+        assert outcome.raw.qualities[1] is Quality.MISSING
+        assert outcome.final.qualities[1] is Quality.ESTIMATED
