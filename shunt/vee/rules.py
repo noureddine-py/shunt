@@ -143,12 +143,19 @@ class NegativeValueRule(ValidationRule):
 
 
 class SpikeRule(ValidationRule):
-    """Values far above the local average, which usually mean a pulse error."""
+    """Values far above the local average, which usually mean a pulse error.
+
+    Export channels are exempt.  Generation is zero for half of every day, so
+    the local mean of a solar channel sits far below its midday output and
+    every sunny afternoon would be flagged.
+    """
 
     code = "vee.spike"
     message = "value is far above the local average"
 
     def check(self, series: IntervalSeries, context: ValidationContext) -> RuleOutcome:
+        if context.channel is not None and context.channel.is_export:
+            return self._outcome(())
         multiple = to_decimal(context.spike_multiple)
         if multiple <= 0 or series.count < 2:
             return self._outcome(())

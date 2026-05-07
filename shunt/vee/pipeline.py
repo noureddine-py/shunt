@@ -8,7 +8,7 @@ because a human looking at the estimated series is the final authority.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Sequence
 
 from ..core.diagnostics import DiagnosticLog
@@ -29,6 +29,21 @@ class VeeSettings:
     rules: tuple[ValidationRule, ...] = DEFAULT_RULES
     estimation: EstimationPolicy = field(default_factory=EstimationPolicy)
     apply_edits: bool = True
+
+    def for_channel(self, channel) -> "VeeSettings":
+        """The same settings, with the rules told which channel they are on.
+
+        Several rules behave differently for an export channel or one with a
+        declared capacity, and the runner knows which channel it is working on
+        while the caller who built the settings did not.
+        """
+
+        return VeeSettings(
+            validation=replace(self.validation, channel=channel),
+            rules=self.rules,
+            estimation=self.estimation,
+            apply_edits=self.apply_edits,
+        )
 
     def without_estimation(self) -> "VeeSettings":
         from .estimate import EstimationMethod
