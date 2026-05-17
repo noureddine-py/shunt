@@ -37,6 +37,7 @@ __all__ = [
     "determinants_from_series",
     "determinants_from_spans",
     "determinants_by_rate_span",
+    "demand_window",
 ]
 
 
@@ -86,6 +87,21 @@ class SiteMeasurements:
         return ", ".join(parts) or "no measurements"
 
 
+def demand_window(series: IntervalSeries, requested: int) -> int:
+    """The demand window rounded up to a whole number of intervals.
+
+    A thirty-minute demand window against hourly data is not an error — it is
+    a tariff written for finer data than this meter records — so the window
+    widens to the resolution rather than the rating failing.
+    """
+
+    resolution = series.resolution_minutes
+    if requested <= resolution:
+        return resolution
+    remainder = requested % resolution
+    return requested if not remainder else requested + resolution - remainder
+
+
 def determinants_from_series(
     measurements: SiteMeasurements,
     calendar: TouCalendar,
@@ -110,7 +126,7 @@ def determinants_from_series(
     demand: tuple[tuple[str, DemandResult], ...] = ()
     overall: DemandResult | None = None
     if include_demand:
-        window = measurements.demand_window_minutes
+        window = demand_window(measurements.import_energy, measurements.demand_window_minutes)
         by_period = demand_by_period(measurements.import_energy, calendar, zone, window)
         demand = tuple(by_period.items())
         overall = measured_demand(measurements.import_energy, window)
