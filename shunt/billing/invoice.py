@@ -95,7 +95,9 @@ class Invoice:
 
     @property
     def is_estimated(self) -> bool:
-        return self.quality.is_derived or any(line.is_estimated for line in self.lines)
+        """True when any figure on the bill was not measured."""
+
+        return not self.quality.is_measured or any(line.is_estimated for line in self.lines)
 
     @property
     def line_count(self) -> int:

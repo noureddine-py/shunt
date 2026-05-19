@@ -59,7 +59,9 @@ class ChargeLine:
 
     @property
     def is_estimated(self) -> bool:
-        return self.quality.is_derived
+        """True for anything that was not measured, including suspect data."""
+
+        return not self.quality.is_measured
 
     def with_sequence(self, sequence: int) -> "ChargeLine":
         return ChargeLine(
