@@ -126,12 +126,22 @@ def minimal_feed(**overrides):
     return load_feed(MappingSource(files))
 
 
+#: A four-step pattern whose mean is one.  Perfectly constant data trips the
+#: flatline rule, which is correct behaviour and a nuisance in a fixture.
+_SHAPE = (1.0, 1.5, 0.5, 1.0)
+
+
 def interval_rows(count, value=1.0, start=None, meter="M-1", channel="1", resolution=60):
-    """Rows for an ``intervals.csv`` covering ``count`` intervals."""
+    """Rows for an ``intervals.csv`` covering ``count`` intervals.
+
+    The values vary around ``value`` and average exactly ``value``, so a total
+    is still easy to predict in a test.
+    """
 
     cursor = start or instant()
     lines = ["meter_id,channel_id,start,value"]
-    for _ in range(count):
-        lines.append(f"{meter},{channel},{cursor.strftime('%Y-%m-%dT%H:%M:%SZ')},{value}")
+    for index in range(count):
+        reading = value * _SHAPE[index % len(_SHAPE)]
+        lines.append(f"{meter},{channel},{cursor.strftime('%Y-%m-%dT%H:%M:%SZ')},{reading}")
         cursor += timedelta(minutes=resolution)
     return "\n".join(lines) + "\n"
