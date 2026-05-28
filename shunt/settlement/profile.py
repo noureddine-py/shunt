@@ -172,8 +172,17 @@ def shape_series(
     total_share = sum(shares, Decimal(0))
     if total_share == 0:
         raise SettlementError("profile shares sum to zero", code=profile.code)
-    for share in shares:
-        values.append(amount * share / total_share)
+    # The last interval takes whatever the divisions left behind, so a shaped
+    # series always sums to exactly the total it was given.  Settlement will
+    # not balance if it does not.
+    allocated = Decimal(0)
+    for index, share in enumerate(shares):
+        if index == len(shares) - 1:
+            values.append(amount - allocated)
+            continue
+        portion = amount * share / total_share
+        allocated += portion
+        values.append(portion)
     return IntervalSeries(
         start,
         profile.resolution_minutes,
