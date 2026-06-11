@@ -1,0 +1,66 @@
+# Settlement
+
+Billing asks what one customer owes. Settlement asks whether the energy the
+network delivered can be accounted for by the customers behind it.
+
+## Losses
+
+Energy metered at a customer's terminals is less than the energy bought on
+their behalf, because the wires in between lose some. `shunt.derive.losses`
+grosses metered energy up by a loss factor, taken from the site's feeder when
+it has one and from the voltage table otherwise. Billing uses the metered
+figure; settlement uses the grossed-up one. Keeping the two apart is the whole
+point of the module.
+
+## Profiles
+
+A site without an interval meter still has to settle half-hourly. The industry
+answer is the standard load profile: a normalised shape, one value per
+interval of a day, per class of customer and kind of day. The site's period
+consumption is spread over the period using the shape.
+
+Shapes are held normalised, so scaling by a period total gives energy
+directly, and the last interval of a shaped series absorbs the rounding — a
+shaped series always sums to exactly the total it was given, or settlement
+does not balance.
+
+Every shaped value is marked `ESTIMATED`. A profiled series is a model of a
+site's consumption, not a measurement of it.
+
+## Reconciliation
+
+`shunt.settlement.reconcile` compares three figures:
+
+* **delivered** — what the network measured at the supply point;
+* **accounted** — the sum of the customers' metered energy;
+* **losses** — the difference the loss factors explain.
+
+What is left is the **residual**: theft, unmetered supply, meter error, and
+whatever the loss factors did not capture. A run whose residual share is
+outside tolerance (0.5% by default) is investigated, not published.
+
+## Allocation
+
+The residual has to go somewhere. Which sites carry it is a policy:
+
+* `consumption` — pro rata, the usual default;
+* `equal` — evenly, regardless of size;
+* `profiled_only` — entirely on the profiled sites, on the argument that the
+  interval-metered figures are the ones we trust.
+
+The allocation is computed so the parts add back to the residual exactly: the
+last site absorbs the rounding difference.
+
+## Statements
+
+A `SettlementStatement` is the published result: the reconciliation, the
+allocation, and a fingerprint of the inputs so a later run can be shown to
+have used the same data. Statements are immutable; a corrected run produces a
+new version with the same id.
+
+```sh
+python -m shunt --data examples/sample_utility \
+    settle F-01 --delivered 1600 --from 2026-01-01 --to 2026-01-16
+```
+
+exits non-zero when the statement is not publishable.
