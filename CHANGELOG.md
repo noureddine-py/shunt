@@ -4,6 +4,13 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) loosely; a version is
 tagged when a layer of the engine becomes usable on its own.
 
+## 0.5.0
+
+* Settlement: standard load profiles, residual allocation on three bases,
+  reconciliation against a supply point, versioned statements.
+* Analysis: load shapes, median-absolute-deviation anomaly detection,
+  benchmarking within a customer class, coincidence and diversity factors.
+
 ## 0.4.0
 
 * Billing: periods for monthly, quarterly and fixed-day cycles; charge lines;
