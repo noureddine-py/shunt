@@ -140,6 +140,15 @@ def build_parser(commands: Sequence[CommandSpec] = COMMANDS) -> argparse.Argumen
     subparsers = parser.add_subparsers(dest="command", metavar="command")
     for spec in commands:
         sub = subparsers.add_parser(spec.name, help=spec.summary, description=spec.summary)
+        # Accepted after the command as well as before it; SUPPRESS keeps the
+        # subparser from overwriting a --verbose that was given globally.
+        sub.add_argument(
+            "-v",
+            "--verbose",
+            action="store_true",
+            default=argparse.SUPPRESS,
+            help="print diagnostics as well as results",
+        )
         if spec.needs_period:
             sub.add_argument("--month", default=None, help="a whole month, written YYYY-MM")
             sub.add_argument("--from", dest="from_date", default=None, help="first day, inclusive")
