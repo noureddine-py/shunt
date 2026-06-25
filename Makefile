@@ -1,6 +1,7 @@
-.PHONY: test lint clean install
+.PHONY: test lint example bill clean install
 
 PYTHON ?= python3
+SAMPLE ?= examples/sample_utility
 
 install:
 	$(PYTHON) -m pip install -e ".[dev]"
@@ -10,6 +11,15 @@ test:
 
 lint:
 	$(PYTHON) -m compileall -q shunt tests
+
+example:
+	PYTHONPATH=. $(PYTHON) examples/bill_a_month.py
+
+bill:
+	PYTHONPATH=. $(PYTHON) -m shunt --data $(SAMPLE) bill --from 2026-01-01 --to 2026-01-16
+
+feed:
+	PYTHONPATH=. $(PYTHON) examples/build_sample_feed.py
 
 clean:
 	find . -name '__pycache__' -type d -prune -exec rm -rf {} +
