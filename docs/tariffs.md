@@ -1,0 +1,78 @@
+# Tariffs and rating
+
+## The shape of a tariff
+
+A `Tariff` is a code and a list of `TariffVersion`s. A version is a set of
+components in force for a span of days. Versions may not overlap, and only the
+last may be open-ended.
+
+Rating a billing period starts by cutting it into **rate spans**, one per
+version in force, using `shunt.tariff.schedule.spans_for_agreement`. Each span
+is rated on its own days and its own determinants; the results are merged, and
+only the *last* version's minimum charge governs — a customer is not charged
+two monthly minimums because their tariff changed on the 15th.
+
+## Determinants
+
+`Determinants` is what a tariff is priced against:
+
+| field | meaning |
+|---|---|
+| `days` | days billed in this span |
+| `energy` | import energy by time-of-use period |
+| `export` | export energy by period |
+| `demand` | demand by period |
+| `overall_demand` | the highest rolling demand in the span |
+| `reactive` | reactive energy |
+| `quality` | the worst quality behind any of it |
+
+A tariff with no time-of-use structure gets a single period named `ALL`.
+
+## Components
+
+**Fixed.** Per day (`basis="day"`) or per period. A per-period charge is
+prorated; the basis is a policy: none, a nominal 30 days, or the actual length
+of the calendar month.
+
+**Energy.** A price per kWh, optionally restricted to one period.
+
+**Block.** Tiers, each with a ceiling and a rate, the last unbounded. With
+`basis="day"` the thresholds are multiplied by the days billed, so a short
+first bill does not push a customer into a higher tier.
+
+**Demand.** A price per kW of *billing* demand, which is not the measured
+demand. Three things can lift it, in this order:
+
+1. the **ratchet** — at least *n*% of the highest demand in a trailing window
+   of months;
+2. the tariff's **minimum kW**;
+3. the agreement's **contracted capacity**.
+
+Each can only raise the figure, and each records a note that appears on the
+invoice.
+
+**Reactive.** At a target power factor `t`, a customer may draw
+`active × tan(acos t)` of reactive energy for free; only the excess is
+charged.
+
+**Export credit.** A positive rate, rendered as a credit and subtracted from
+the bill.
+
+**Minimum.** Applied after everything else: if the charges come to less than
+the floor, a top-up line makes up the difference.
+
+## Worked example
+
+The `IND-TOU` tariff in the sample feed, over 15 days of January:
+
+```
+SC    15 days at 12.500000 USD                       187.50
+ON    14245.758 kWh at 0.118000 USD/kWh            1,681.00
+MID   12248.939 kWh at 0.089000 USD/kWh            1,090.16
+OFF   29264.052 kWh at 0.062000 USD/kWh            1,814.37
+DEM   190.030 kW at 14.750000 USD/kW               2,802.95
+EXP   2084.130 kWh at 0.048000 USD/kWh              -100.04
+```
+
+The three energy lines come from one series split by the `TOU-STD` calendar;
+the demand line from a thirty-minute rolling window over the same series.
