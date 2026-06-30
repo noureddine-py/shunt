@@ -4,6 +4,13 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) loosely; a version is
 tagged when a layer of the engine becomes usable on its own.
 
+## 0.6.0
+
+* Plain-text reports for invoices, data quality and settlement statements.
+* Command line: `describe`, `validate`, `channels`, `vee`, `bill`, `invoice`,
+  `determinants`, `settle`, `shape`, `anomalies`, `benchmark`.
+* `python -m shunt` entry point, and documentation under `docs/`.
+
 ## 0.5.0
 
 * Settlement: standard load profiles, residual allocation on three bases,
