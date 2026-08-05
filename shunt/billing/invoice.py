@@ -22,7 +22,7 @@ from ..core.identity import normalise_id
 from ..errors import BillingError
 from ..model.account import Account
 from ..model.enums import ChargeKind
-from ..model.quality import Quality, worst
+from ..model.quality import Quality
 from ..money import Money, RoundingMode
 from ..tariff.components import RatedCharge
 from ..units import Quantity, Unit

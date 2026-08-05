@@ -19,7 +19,7 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0"]
+dev = ["pytest>=7.0", "ruff==0.6.9", "mypy==1.13.0", "coverage[toml]>=7.4"]
 
 [project.scripts]
 shunt = "shunt.cli.main:main"
@@ -33,3 +33,20 @@ shunt = ["py.typed"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["examples/sample_utility"]
+
+[tool.ruff.lint]
+# E501 is left to review: a handful of long table literals and messages read
+# better unwrapped, and a mass reformat would bury the history.
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+# B905: every zip() here pairs sequences built from the same index; strict=
+# would be noise until a call site can actually see uneven lengths.
+ignore = ["E501", "B905"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["shunt"]
+

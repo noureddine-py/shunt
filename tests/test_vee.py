@@ -3,13 +3,13 @@
 from decimal import Decimal
 
 import pytest
+from conftest import channel_key, instant, series
 
 from shunt.core.diagnostics import DiagnosticLog, Severity
 from shunt.errors import DataError
 from shunt.model.channel import Channel
 from shunt.model.enums import Direction
 from shunt.model.quality import Quality
-from shunt.series.frame import IntervalSeries
 from shunt.vee.edits import Edit, EditLog, apply_edits
 from shunt.vee.estimate import EstimationMethod, EstimationPolicy, estimate
 from shunt.vee.pipeline import VeeSettings, run_vee
@@ -23,8 +23,6 @@ from shunt.vee.rules import (
     ZeroRunRule,
     run_rules,
 )
-
-from conftest import channel_key, instant, series
 
 
 def with_gap(values, indices, quality=Quality.MISSING):

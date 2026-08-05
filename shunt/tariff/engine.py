@@ -46,7 +46,7 @@ from .components import (
     price_fixed,
     price_reactive,
 )
-from .proration import ProrationBasis, ProrationFactor, factor_for
+from .proration import ProrationBasis, ProrationFactor
 from .schedule import RateSpan
 
 __all__ = ["Determinants", "RatingContext", "RatingResult", "rate_version", "rate_period"]

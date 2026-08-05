@@ -11,6 +11,7 @@ test:
 
 lint:
 	$(PYTHON) -m compileall -q shunt tests
+	$(PYTHON) -m ruff check shunt tests examples
 
 example:
 	PYTHONPATH=. $(PYTHON) examples/bill_a_month.py

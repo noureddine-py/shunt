@@ -4,18 +4,22 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from conftest import daily_series, instant, series, two_period_calendar
 
 from shunt.analysis.anomaly import find_anomalies, median, median_absolute_deviation
-from shunt.analysis.benchmark import class_averages, deviation_from_class, metrics_for, percentile, rank_sites
+from shunt.analysis.benchmark import (
+    class_averages,
+    deviation_from_class,
+    metrics_for,
+    percentile,
+    rank_sites,
+)
 from shunt.analysis.coincidence import coincidence_report, system_peak
 from shunt.analysis.loadshape import average_shape, shape_by_day_type
 from shunt.errors import DataError, SeriesError
 from shunt.model.enums import CustomerClass, DayType
 from shunt.model.quality import Quality
 from shunt.model.site import Site
-from shunt.series.frame import IntervalSeries
-
-from conftest import daily_series, instant, series, two_period_calendar
 
 
 def shaped_days(days=7, peak=4, base=1):

@@ -4,20 +4,31 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from conftest import instant, minimal_feed
 
 from shunt.core.identity import ChannelKey
 from shunt.errors import IngestError
 from shunt.ingest.catalog import DirectorySource, MappingSource, load_feed, missing_files
 from shunt.ingest.commercial import parse_accounts, parse_agreements, parse_cycles, parse_network
 from shunt.ingest.parties import parse_channels, parse_meters, parse_sites
-from shunt.ingest.readings import group_intervals, group_reads, parse_intervals, parse_reads, series_for_channel
+from shunt.ingest.readings import (
+    group_intervals,
+    group_reads,
+    parse_intervals,
+    parse_reads,
+    series_for_channel,
+)
 from shunt.ingest.reference import build_reference
 from shunt.ingest.spec import FEED_SPECS, known_files, spec_for
-from shunt.ingest.tariffs import parse_blocks, parse_calendars, parse_clock, parse_holidays, parse_tariffs
+from shunt.ingest.tariffs import (
+    parse_blocks,
+    parse_calendars,
+    parse_clock,
+    parse_holidays,
+    parse_tariffs,
+)
 from shunt.model.enums import ChannelKind, CustomerClass, Direction, ReadType
 from shunt.model.quality import Quality
-
-from conftest import instant, minimal_feed
 
 
 class TestSpec:

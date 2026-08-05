@@ -4,13 +4,12 @@ import io
 from datetime import date
 
 import pytest
+from conftest import SAMPLE_DIR
 
 from shunt.cli.args import COMMANDS, build_parser, command_names, describe_commands
 from shunt.cli.context import build_context, resolve_period
 from shunt.cli.main import run
 from shunt.errors import CliError
-
-from conftest import SAMPLE_DIR
 
 
 def invoke(*argv):
