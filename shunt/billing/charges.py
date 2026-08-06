@@ -8,9 +8,9 @@ works at full precision; rounding happens exactly once, here.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Iterable, Sequence
 
 from ..errors import BillingError
 from ..model.enums import ChargeKind
@@ -63,7 +63,7 @@ class ChargeLine:
 
         return not self.quality.is_measured
 
-    def with_sequence(self, sequence: int) -> "ChargeLine":
+    def with_sequence(self, sequence: int) -> ChargeLine:
         return ChargeLine(
             sequence=sequence,
             code=self.code,

@@ -8,9 +8,9 @@ that is unusual *for its kind*.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Mapping, Sequence
 
 from ..errors import DataError
 from ..model.enums import CustomerClass

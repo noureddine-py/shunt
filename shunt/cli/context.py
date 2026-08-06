@@ -8,9 +8,10 @@ nothing in the engine writes to standard output directly.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Callable, TextIO
+from typing import TextIO
 
 from ..billing.runner import BillingOptions
 from ..billing.taxes import TaxTable

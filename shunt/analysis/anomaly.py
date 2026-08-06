@@ -7,10 +7,10 @@ looked for — and a mean-based measure lets one bad day hide the next one.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Sequence
 
 from ..errors import SeriesError
 from ..series.aggregate import PeriodTotal, daily_totals

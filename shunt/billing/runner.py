@@ -8,9 +8,9 @@ tax, number — and nothing else in the engine needs to know it.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Sequence
 
 from ..config import DEFAULT_CONFIG, EngineConfig
 from ..core.diagnostics import DiagnosticLog

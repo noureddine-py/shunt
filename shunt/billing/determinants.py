@@ -13,10 +13,10 @@ components rated against register data is an error, not an estimate.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Sequence
 
 from ..derive.consumption import ConsumptionSpan, consumption_between
 from ..derive.demand import DemandResult, demand_by_period, measured_demand
@@ -65,7 +65,7 @@ class SiteMeasurements:
         marks.extend(span.quality for span in self.spans)
         return worst(marks)
 
-    def sliced(self, start: datetime, end: datetime) -> "SiteMeasurements":
+    def sliced(self, start: datetime, end: datetime) -> SiteMeasurements:
         """The same measurements restricted to ``[start, end)``."""
 
         return SiteMeasurements(

@@ -10,10 +10,10 @@ are the figures we actually trust.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import Enum
-from typing import Mapping, Sequence
 
 from ..errors import SettlementError
 from ..units import Quantity, Unit, to_decimal
@@ -33,7 +33,7 @@ class AllocationBasis(Enum):
         self.aliases = aliases
 
     @classmethod
-    def parse(cls, text: str) -> "AllocationBasis":
+    def parse(cls, text: str) -> AllocationBasis:
         wanted = str(text).strip().lower().replace("-", "_")
         for member in cls:
             if member.label == wanted or wanted in member.aliases:

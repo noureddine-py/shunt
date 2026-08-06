@@ -104,7 +104,7 @@ class Meter:
             return False
         return True
 
-    def overlaps(self, other: "Meter") -> bool:
+    def overlaps(self, other: Meter) -> bool:
         """Whether two meters claim the same site on the same day."""
 
         if self.site_id != other.site_id or self.meter_id == other.meter_id:
@@ -115,7 +115,7 @@ class Meter:
             return True
         return start < end
 
-    def with_channels(self, channels: tuple[Channel, ...]) -> "Meter":
+    def with_channels(self, channels: tuple[Channel, ...]) -> Meter:
         return Meter(
             meter_id=self.meter_id,
             site_id=self.site_id,

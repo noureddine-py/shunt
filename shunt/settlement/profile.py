@@ -13,10 +13,10 @@ shape by a period total gives energy directly.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Iterable, Mapping
 
 from ..core.identity import normalise_id
 from ..errors import SettlementError

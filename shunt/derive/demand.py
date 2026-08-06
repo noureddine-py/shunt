@@ -16,10 +16,10 @@ percentage of the highest demand seen in a trailing window of months.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Mapping, Sequence
 
 from ..errors import RatingError
 from ..model.calendarspec import TouCalendar

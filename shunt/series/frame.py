@@ -13,10 +13,10 @@ boundaries and can be combined index by index.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Callable, Iterable, Iterator, Sequence
 
 from ..core.identity import ChannelKey
 from ..errors import SeriesError
@@ -93,7 +93,7 @@ class IntervalSeries:
         resolution_minutes: int,
         unit: Unit = Unit.KWH,
         key: ChannelKey | None = None,
-    ) -> "IntervalSeries":
+    ) -> IntervalSeries:
         return cls(start, resolution_minutes, (), (), unit, key)
 
     @classmethod
@@ -106,7 +106,7 @@ class IntervalSeries:
         quality: Quality = Quality.ACTUAL,
         unit: Unit = Unit.KWH,
         key: ChannelKey | None = None,
-    ) -> "IntervalSeries":
+    ) -> IntervalSeries:
         """A series of ``count`` identical intervals."""
 
         if count < 0:
@@ -129,7 +129,7 @@ class IntervalSeries:
         resolution_minutes: int,
         unit: Unit = Unit.KWH,
         key: ChannelKey | None = None,
-    ) -> "IntervalSeries":
+    ) -> IntervalSeries:
         """A fully missing series covering ``[start, end)``."""
 
         count = _interval_count(start, end, resolution_minutes)
@@ -144,7 +144,7 @@ class IntervalSeries:
         quality: Quality = Quality.ACTUAL,
         unit: Unit = Unit.KWH,
         key: ChannelKey | None = None,
-    ) -> "IntervalSeries":
+    ) -> IntervalSeries:
         materialised = tuple(to_decimal(value) for value in values)
         return cls(
             start,
@@ -164,7 +164,7 @@ class IntervalSeries:
         resolution_minutes: int | None = None,
         unit: Unit = Unit.KWH,
         key: ChannelKey | None = None,
-    ) -> "IntervalSeries":
+    ) -> IntervalSeries:
         """Lay sparse records onto a dense grid, leaving holes as missing.
 
         Records that land on the same interval are an error rather than a
@@ -300,7 +300,7 @@ class IntervalSeries:
         self,
         values: Iterable[object],
         qualities: Iterable[Quality] | None = None,
-    ) -> "IntervalSeries":
+    ) -> IntervalSeries:
         materialised = tuple(to_decimal(value) for value in values)
         if qualities is None:
             new_qualities = self.qualities if len(materialised) == self.count else None
@@ -315,19 +315,19 @@ class IntervalSeries:
             self.key,
         )
 
-    def map_values(self, function: Callable[[Decimal], object]) -> "IntervalSeries":
+    def map_values(self, function: Callable[[Decimal], object]) -> IntervalSeries:
         return self.with_values(function(value) for value in self.values)
 
-    def with_quality(self, quality: Quality) -> "IntervalSeries":
+    def with_quality(self, quality: Quality) -> IntervalSeries:
         return self.with_values(self.values, tuple(quality for _ in self.values))
 
-    def with_unit(self, unit: Unit) -> "IntervalSeries":
+    def with_unit(self, unit: Unit) -> IntervalSeries:
         return IntervalSeries(self.start, self.resolution_minutes, self.values, self.qualities, unit, self.key)
 
-    def with_key(self, key: ChannelKey | None) -> "IntervalSeries":
+    def with_key(self, key: ChannelKey | None) -> IntervalSeries:
         return IntervalSeries(self.start, self.resolution_minutes, self.values, self.qualities, self.unit, key)
 
-    def replace_at(self, index: int, value: object, quality: Quality | None = None) -> "IntervalSeries":
+    def replace_at(self, index: int, value: object, quality: Quality | None = None) -> IntervalSeries:
         if not 0 <= index < self.count:
             raise SeriesError("interval index out of range", index=index, count=self.count)
         values = list(self.values)
@@ -337,7 +337,7 @@ class IntervalSeries:
             qualities[index] = quality
         return self.with_values(values, qualities)
 
-    def slice_between(self, start: datetime, end: datetime) -> "IntervalSeries":
+    def slice_between(self, start: datetime, end: datetime) -> IntervalSeries:
         """The part of the series inside ``[start, end)``, grid-aligned."""
 
         if end < start:
@@ -362,14 +362,14 @@ class IntervalSeries:
             self.key,
         )
 
-    def head(self, count: int) -> "IntervalSeries":
+    def head(self, count: int) -> IntervalSeries:
         return self.slice_between(self.start, self.start + self.resolution * max(count, 0))
 
-    def tail(self, count: int) -> "IntervalSeries":
+    def tail(self, count: int) -> IntervalSeries:
         taken = max(0, min(count, self.count))
         return self.slice_between(self.end - self.resolution * taken, self.end)
 
-    def concat(self, other: "IntervalSeries") -> "IntervalSeries":
+    def concat(self, other: IntervalSeries) -> IntervalSeries:
         """Join a series that starts exactly where this one ends."""
 
         if other.resolution_minutes != self.resolution_minutes:
@@ -399,7 +399,7 @@ class IntervalSeries:
             self.key if self.key == other.key else None,
         )
 
-    def extend_to(self, end: datetime) -> "IntervalSeries":
+    def extend_to(self, end: datetime) -> IntervalSeries:
         """Pad the series with missing intervals up to ``end``."""
 
         target = end.astimezone(UTC)

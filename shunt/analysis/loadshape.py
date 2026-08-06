@@ -9,10 +9,10 @@ two daylight-transition days — are left out rather than averaged in short.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Callable, Sequence
 
 from ..errors import SeriesError
 from ..model.enums import DayType

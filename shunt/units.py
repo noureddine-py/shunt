@@ -10,10 +10,10 @@ binary-fraction surprises never reach a stored figure.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import Enum
-from typing import Iterable
 
 from .errors import DataError
 
@@ -70,7 +70,7 @@ class Unit(Enum):
         self.scale = scale
 
     @classmethod
-    def parse(cls, text: str) -> "Unit":
+    def parse(cls, text: str) -> Unit:
         wanted = text.strip().lower()
         if wanted in ("", "-", "none"):
             return cls.NONE
@@ -87,7 +87,7 @@ class Unit(Enum):
     def is_power(self) -> bool:
         return self.dimension is Dimension.POWER
 
-    def convert_to(self, other: "Unit", value: Decimal) -> Decimal:
+    def convert_to(self, other: Unit, value: Decimal) -> Decimal:
         """Convert ``value`` from this unit to ``other``."""
 
         if self is other:
@@ -115,26 +115,26 @@ class Quantity:
         object.__setattr__(self, "value", to_decimal(self.value))
 
     @classmethod
-    def energy(cls, value: object, unit: Unit = Unit.KWH) -> "Quantity":
+    def energy(cls, value: object, unit: Unit = Unit.KWH) -> Quantity:
         unit_ = unit
         if unit_.dimension is not Dimension.ENERGY:
             raise DataError("not an energy unit", unit=unit_.symbol)
         return cls(to_decimal(value), unit_)
 
     @classmethod
-    def power(cls, value: object, unit: Unit = Unit.KW) -> "Quantity":
+    def power(cls, value: object, unit: Unit = Unit.KW) -> Quantity:
         if unit.dimension is not Dimension.POWER:
             raise DataError("not a power unit", unit=unit.symbol)
         return cls(to_decimal(value), unit)
 
     @classmethod
-    def zero(cls, unit: Unit = Unit.KWH) -> "Quantity":
+    def zero(cls, unit: Unit = Unit.KWH) -> Quantity:
         return cls(Decimal("0"), unit)
 
-    def to(self, unit: Unit) -> "Quantity":
+    def to(self, unit: Unit) -> Quantity:
         return Quantity(self.unit.convert_to(unit, self.value), unit)
 
-    def _check(self, other: "Quantity") -> None:
+    def _check(self, other: Quantity) -> None:
         if self.unit.dimension is not other.unit.dimension:
             raise DataError(
                 "cannot combine quantities of different dimensions",
@@ -142,43 +142,43 @@ class Quantity:
                 right=other.unit.symbol,
             )
 
-    def __add__(self, other: "Quantity") -> "Quantity":
+    def __add__(self, other: Quantity) -> Quantity:
         self._check(other)
         return Quantity(self.value + other.to(self.unit).value, self.unit)
 
-    def __sub__(self, other: "Quantity") -> "Quantity":
+    def __sub__(self, other: Quantity) -> Quantity:
         self._check(other)
         return Quantity(self.value - other.to(self.unit).value, self.unit)
 
-    def __mul__(self, factor: object) -> "Quantity":
+    def __mul__(self, factor: object) -> Quantity:
         return Quantity(self.value * to_decimal(factor), self.unit)
 
     __rmul__ = __mul__
 
-    def __truediv__(self, divisor: object) -> "Quantity":
+    def __truediv__(self, divisor: object) -> Quantity:
         divisor_ = to_decimal(divisor)
         if divisor_ == 0:
             raise DataError("division of a quantity by zero", unit=self.unit.symbol)
         return Quantity(self.value / divisor_, self.unit)
 
-    def __neg__(self) -> "Quantity":
+    def __neg__(self) -> Quantity:
         return Quantity(-self.value, self.unit)
 
-    def __abs__(self) -> "Quantity":
+    def __abs__(self) -> Quantity:
         return Quantity(abs(self.value), self.unit)
 
-    def __lt__(self, other: "Quantity") -> bool:
+    def __lt__(self, other: Quantity) -> bool:
         self._check(other)
         return self.value < other.to(self.unit).value
 
-    def __le__(self, other: "Quantity") -> bool:
+    def __le__(self, other: Quantity) -> bool:
         self._check(other)
         return self.value <= other.to(self.unit).value
 
-    def __gt__(self, other: "Quantity") -> bool:
+    def __gt__(self, other: Quantity) -> bool:
         return other < self
 
-    def __ge__(self, other: "Quantity") -> bool:
+    def __ge__(self, other: Quantity) -> bool:
         return other <= self
 
     @property
@@ -189,7 +189,7 @@ class Quantity:
     def is_negative(self) -> bool:
         return self.value < 0
 
-    def quantize(self, places: int = 3) -> "Quantity":
+    def quantize(self, places: int = 3) -> Quantity:
         exponent = Decimal(1).scaleb(-places)
         return Quantity(self.value.quantize(exponent), self.unit)
 

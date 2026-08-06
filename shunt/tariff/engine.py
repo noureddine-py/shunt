@@ -13,9 +13,9 @@ them together, which is what :func:`rate_period` does.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Iterable, Mapping, Sequence
 
 from ..derive.demand import DemandResult, billing_demand
 from ..errors import RatingError
@@ -75,7 +75,7 @@ class Determinants:
         energy: Quantity,
         quality: Quality = Quality.ACTUAL,
         **extra: object,
-    ) -> "Determinants":
+    ) -> Determinants:
         """Determinants for a tariff with no time-of-use structure."""
 
         return cls(days=days, energy=((FLAT_PERIOD, energy),), quality=quality, **extra)  # type: ignore[arg-type]
@@ -125,7 +125,7 @@ class Determinants:
     def has_period(self, period: str) -> bool:
         return period in self.periods
 
-    def scaled(self, factor: object) -> "Determinants":
+    def scaled(self, factor: object) -> Determinants:
         """A copy with every energy quantity scaled, used when splitting spans."""
 
         return Determinants(
@@ -184,7 +184,7 @@ class RatingResult:
     def of_kind(self, kind: ChargeKind) -> tuple[RatedCharge, ...]:
         return tuple(charge for charge in self.charges if charge.kind is kind)
 
-    def merged_with(self, other: "RatingResult") -> "RatingResult":
+    def merged_with(self, other: RatingResult) -> RatingResult:
         if other.currency != self.currency:
             raise RatingError("cannot merge results in different currencies")
         return RatingResult(

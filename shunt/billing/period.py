@@ -9,9 +9,9 @@ twice.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Iterator
 
 from ..errors import BillingError
 from ..model.account import BillingCycle
@@ -53,10 +53,10 @@ class BillingPeriod:
     def contains(self, day: date) -> bool:
         return self.start_on <= day < self.end_on
 
-    def overlaps(self, other: "BillingPeriod") -> bool:
+    def overlaps(self, other: BillingPeriod) -> bool:
         return self.start_on < other.end_on and other.start_on < self.end_on
 
-    def clipped_to(self, start: date, end: date) -> "BillingPeriod | None":
+    def clipped_to(self, start: date, end: date) -> BillingPeriod | None:
         lower = max(self.start_on, start)
         upper = min(self.end_on, end)
         if upper <= lower:

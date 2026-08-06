@@ -8,9 +8,10 @@ context needed to find the record again.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Callable, Iterable, Iterator
+from typing import Any
 
 from ..errors import ValidationError
 
@@ -28,14 +29,14 @@ class Severity(Enum):
         self.label = label
         self.rank = rank
 
-    def __lt__(self, other: "Severity") -> bool:
+    def __lt__(self, other: Severity) -> bool:
         return self.rank < other.rank
 
-    def __le__(self, other: "Severity") -> bool:
+    def __le__(self, other: Severity) -> bool:
         return self.rank <= other.rank
 
     @classmethod
-    def parse(cls, text: str) -> "Severity":
+    def parse(cls, text: str) -> Severity:
         wanted = text.strip().lower()
         for member in cls:
             if member.label == wanted:
@@ -102,7 +103,7 @@ class DiagnosticLog:
     def error(self, code: str, message: str, **context: Any) -> Diagnostic:
         return self.record(code, Severity.ERROR, message, **context)
 
-    def extend(self, other: "DiagnosticLog | Iterable[Diagnostic]") -> "DiagnosticLog":
+    def extend(self, other: DiagnosticLog | Iterable[Diagnostic]) -> DiagnosticLog:
         entries = other.entries if isinstance(other, DiagnosticLog) else other
         self._entries.extend(entries)
         return self
@@ -141,10 +142,10 @@ class DiagnosticLog:
             for severity in Severity
         }
 
-    def filter(self, predicate: Callable[[Diagnostic], bool]) -> "DiagnosticLog":
+    def filter(self, predicate: Callable[[Diagnostic], bool]) -> DiagnosticLog:
         return DiagnosticLog(d for d in self._entries if predicate(d))
 
-    def at_least(self, severity: Severity) -> "DiagnosticLog":
+    def at_least(self, severity: Severity) -> DiagnosticLog:
         return self.filter(lambda d: severity <= d.severity)
 
     def raise_if_errors(self, message: str = "the data did not validate") -> None:

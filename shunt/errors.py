@@ -44,9 +44,9 @@ class ShuntError(Exception):
     def _render(value: Any) -> str:
         if isinstance(value, str):
             return value
-        return repr(value) if not isinstance(value, (int, float)) else str(value)
+        return repr(value) if not isinstance(value, int | float) else str(value)
 
-    def with_context(self, **context: Any) -> "ShuntError":
+    def with_context(self, **context: Any) -> ShuntError:
         """Return a copy of this error with extra context merged in."""
 
         merged = dict(self.context)

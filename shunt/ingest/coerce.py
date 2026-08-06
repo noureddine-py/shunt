@@ -8,9 +8,10 @@ kind of billing bug to find months later.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Callable, TypeVar
+from typing import TypeVar
 
 from ..core.textio import Row
 from ..errors import DataError, IngestError

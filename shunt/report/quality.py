@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Iterable, Mapping
+from collections.abc import Iterable, Mapping
 
 from ..core.diagnostics import DiagnosticLog, Severity
 from ..series.frame import IntervalSeries
