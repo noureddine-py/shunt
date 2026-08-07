@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from shunt.core.identity import ChannelKey
-from shunt.errors import DataError, MeterError
+from shunt.errors import DataError, MeterError, SettlementError
 from shunt.model.account import Account, BillingCycle
 from shunt.model.agreement import Agreement
 from shunt.model.channel import Channel
@@ -272,7 +272,7 @@ class TestNetwork:
 
     def test_feeder_must_name_a_known_substation(self):
         model = NetworkModel()
-        with pytest.raises(Exception):
+        with pytest.raises(SettlementError, match="unknown substation"):
             model.add_feeder(Feeder("F-1", "SUB-1"))
 
     def test_loss_factor_falls_back_to_the_voltage_table(self):
