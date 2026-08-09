@@ -113,7 +113,12 @@ class TaxTable:
 
 @dataclass(frozen=True, slots=True)
 class TaxOutcome:
-    """The tax lines produced for one invoice, and the bases used."""
+    """The tax lines produced for one invoice, and the bases used.
+
+    ``base`` is everything at least one rule applies to. Each percentage rule is
+    charged on its own subset of that (the lines its ``applies_to`` names), plus
+    the earlier taxes when it is compound.
+    """
 
     lines: tuple[ChargeLine, ...]
     base: Money
@@ -125,6 +130,14 @@ class TaxOutcome:
 
     def describe(self) -> str:
         return f"{len(self.lines)} tax lines on {self.base.format()} = {self.total.format()}"
+
+
+def _rule_base(rule: TaxRule, lines: Sequence[ChargeLine], currency: str) -> Money:
+    base = Money.zero(currency)
+    for line in lines:
+        if line.is_taxable and rule.applies_to_kind(line.kind):
+            base = base + line.signed_amount
+    return base
 
 
 def apply_taxes(
@@ -150,12 +163,17 @@ def apply_taxes(
     sequence = (max((line.sequence for line in lines), default=0)) + 1
 
     for rule in rules:
-        if rule.is_percentage:
-            subject = base + running if rule.compound else base
+        if rule.percent is not None:
+            # Each rule is charged on the lines it applies to, not on everything
+            # some rule in the table applies to: an energy-only levy must not
+            # fall on the fixed charge just because VAT does.
+            subject = _rule_base(rule, lines, currency)
+            if rule.compound:
+                subject = subject + running
             amount = (subject * (rule.percent / Decimal(100))).rounded(rounding)
             quantity = None
         else:
-            if energy_kwh is None:
+            if energy_kwh is None or rule.per_kwh is None:
                 raise BillingError("a per-unit tax needs a billed energy figure", code=rule.code)
             amount = Money(rule.per_kwh * energy_kwh, currency).rounded(rounding)
             quantity = Quantity(energy_kwh, Unit.KWH)
