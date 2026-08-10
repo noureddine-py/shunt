@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, localcontext
 
 from .errors import BillingError, DataError
-from .units import Unit, to_decimal
+from .units import Quantity, Unit, to_decimal
 
 __all__ = [
     "Currency",
@@ -182,8 +182,7 @@ class Rate:
     def apply(self, quantity: object) -> Money:
         """Multiply by a bare number or a :class:`~shunt.units.Quantity`."""
 
-        amount = getattr(quantity, "value", None)
-        if amount is not None and hasattr(quantity, "unit"):
+        if isinstance(quantity, Quantity):
             converted = quantity.to(self.per) if quantity.unit is not self.per else quantity
             amount = converted.value
         else:
