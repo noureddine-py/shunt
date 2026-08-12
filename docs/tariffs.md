@@ -12,6 +12,14 @@ is rated on its own days and its own determinants; the results are merged, and
 only the *last* version's minimum charge governs — a customer is not charged
 two monthly minimums because their tariff changed on the 15th.
 
+The same rule holds for everything else a tariff states *per billing period*.
+Each span carries its share of the period's days, and the demand charge and
+the thresholds of a `basis="period"` block are scaled by it: a 100 kW peak at
+10/kW across a change on the 16th of a 31-day month is billed 15/31 and 16/31
+of 1,000, not 1,000 twice, and the first 100 kWh block is split 48.39/51.61
+between the spans rather than granted to each. Per-day charges, per-unit
+energy and `basis="day"` blocks already follow the span's own days.
+
 ## Determinants
 
 `Determinants` is what a tariff is priced against:

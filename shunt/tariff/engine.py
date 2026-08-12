@@ -14,7 +14,7 @@ them together, which is what :func:`rate_period` does.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
 from ..derive.demand import DemandResult, billing_demand
@@ -34,7 +34,7 @@ from ..model.tariff import (
 )
 from ..money import Money
 from ..timeutil import TimeZoneSpec
-from ..units import Quantity, Unit
+from ..units import Quantity, Unit, to_decimal
 from .calendar import FLAT_PERIOD
 from .components import (
     RatedCharge,
@@ -202,7 +202,16 @@ def _price_component(
     component: RateComponent,
     determinants: Determinants,
     context: RatingContext,
+    share: Decimal = Decimal(1),
 ) -> tuple[RatedCharge, ...]:
+    """Price one component.
+
+    ``share`` is this span's fraction of the billing period's days. Anything
+    the tariff states per billing period, rather than per day or per unit, is
+    scaled by it, so a period cut in two by a rate change is not charged it
+    twice: the demand charge, and the thresholds of a period-basis block.
+    """
+
     quality = determinants.quality
 
     if isinstance(component, FixedCharge):
@@ -211,7 +220,7 @@ def _price_component(
 
     if isinstance(component, BlockEnergyCharge):
         quantity = determinants.energy_for(component.period)
-        return price_blocks(component, quantity, determinants.days, quality)
+        return price_blocks(component, quantity, determinants.days, quality, share)
 
     if isinstance(component, EnergyCharge):
         quantity = determinants.energy_for(component.period)
@@ -235,6 +244,10 @@ def _price_component(
             contract_kw=context.contract_demand_kw,
         )
         charge = price_demand(component, resolved.billing_kw, resolved.measured_kw, quality)
+        if share != 1:
+            charge = replace(charge, amount=charge.amount * share).with_detail(
+                f"prorated to {determinants.days} days of the period ({share:.6f})"
+            )
         return (charge.with_detail(*resolved.notes),)
 
     if isinstance(component, ReactiveCharge):
@@ -259,14 +272,22 @@ def rate_version(
     version: TariffVersion,
     determinants: Determinants,
     context: RatingContext | None = None,
+    share: object = 1,
 ) -> RatingResult:
-    """Price every component of one tariff version."""
+    """Price every component of one tariff version.
 
+    ``share`` is the fraction of the billing period these determinants cover;
+    :func:`rate_period` passes it when a rate change splits the period.
+    """
+
+    portion = to_decimal(share)
+    if not 0 < portion <= 1:
+        raise RatingError("a span's share of the period must be in (0, 1]", share=str(portion))
     settings = context or RatingContext(currency=version.currency)
     charges: list[RatedCharge] = []
     notes: list[str] = []
     for component in version.components:
-        charges.extend(_price_component(component, determinants, settings))
+        charges.extend(_price_component(component, determinants, settings, portion))
     minimum = version.minimum
     if minimum is not None:
         top_up = apply_minimum(minimum, charges, settings.currency)
@@ -306,8 +327,10 @@ def rate_period(
     settings = context or RatingContext(currency=spans[0].version.currency)
     charges: list[RatedCharge] = []
     notes: list[str] = []
+    total_days = sum(span.days for span in spans)
     for span, determinants in zip(spans, supplied):
-        result = rate_version(span.version, determinants, settings)
+        share = Decimal(span.days) / Decimal(total_days) if len(spans) > 1 else Decimal(1)
+        result = rate_version(span.version, determinants, settings, share)
         charges.extend(charge for charge in result.charges if charge.kind is not ChargeKind.MINIMUM)
         if len(spans) > 1:
             notes.append(f"rated {span.describe()}")

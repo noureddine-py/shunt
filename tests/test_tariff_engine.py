@@ -268,3 +268,58 @@ class TestRatePeriod:
     def test_rating_nothing_is_an_error(self):
         with pytest.raises(RatingError):
             rate_period([], [])
+
+
+class TestRateChangeMidPeriod:
+    """A tariff version change must not charge per-period items twice."""
+
+    @staticmethod
+    def split(component_for):  # noqa: ANN001, ANN205
+        first = TariffVersion(date(2026, 1, 1), (component_for(),))
+        second = TariffVersion(date(2026, 1, 16), (component_for(),))
+        return [
+            RateSpan(date(2026, 1, 1), date(2026, 1, 16), first, "T"),
+            RateSpan(date(2026, 1, 16), date(2026, 2, 1), second, "T"),
+        ]
+
+    def test_demand_is_prorated_across_the_spans_not_charged_per_span(self):
+        from shunt.derive.demand import DemandResult
+
+        peak = DemandResult(Decimal("100"), Decimal("100"))
+        spans = self.split(lambda: DemandCharge("DEM", rate=Rate("10", per=Unit.KW)))
+        result = rate_period(spans, [Determinants(days=15, overall_demand=peak), Determinants(days=16, overall_demand=peak)])
+        assert result.subtotal.rounded().amount == Decimal("1000.00")
+        assert [charge.amount.rounded().amount for charge in result.charges] == [
+            Decimal("483.87"),
+            Decimal("516.13"),
+        ]
+        assert "prorated to 15 days" in result.charges[0].detail[0]
+
+    def test_a_period_block_allowance_is_shared_between_the_spans(self):
+        blocks = (Block(Decimal("100"), Rate("0.10")), Block(None, Rate("0.30")))
+        spans = self.split(lambda: BlockEnergyCharge("BLK", blocks=blocks))
+        split = rate_period(
+            spans, [Determinants.flat(15, Quantity("150")), Determinants.flat(16, Quantity("150"))]
+        )
+        whole = rate_version(
+            TariffVersion(date(2026, 1, 1), (BlockEnergyCharge("BLK", blocks=blocks),)),
+            Determinants.flat(31, Quantity("300")),
+        )
+        assert whole.subtotal.rounded().amount == Decimal("70.00")
+        # Each span gets the allowance for its own share of the 31 days.
+        assert split.subtotal.rounded().amount == Decimal("70.00")
+
+    def test_a_single_span_is_rated_exactly_as_before(self):
+        from shunt.derive.demand import DemandResult
+
+        version = TariffVersion(date(2026, 1, 1), (DemandCharge("DEM", rate=Rate("10", per=Unit.KW)),))
+        result = rate_period(
+            [RateSpan(date(2026, 1, 1), date(2026, 2, 1), version, "T")],
+            [Determinants(days=31, overall_demand=DemandResult(Decimal("100"), Decimal("100")))],
+        )
+        assert result.subtotal.rounded().amount == Decimal("1000.00")
+        assert result.charges[0].detail == ()
+
+    def test_a_share_outside_the_period_is_refused(self):
+        with pytest.raises(RatingError, match="share of the period"):
+            rate_version(flat_version(), Determinants.flat(31, Quantity("1")), share=Decimal("1.5"))
