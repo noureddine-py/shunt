@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from ..errors import MeterError
@@ -50,25 +50,41 @@ class ConsumptionSpan:
             return Quantity.zero(self.quantity.unit)
         return self.quantity / Decimal(self.days)
 
+    @property
+    def covered_until(self) -> date:
+        """The end of the days this span's energy was used on.
+
+        Two reads taken on the same day (a customer read after a scheduled
+        one, say) make a span with no days between them, but the energy
+        between the two dial positions was still used, on that day. Such a
+        span covers its one day; every other span covers ``[start_on, end_on)``.
+        """
+
+        return self.end_on if self.end_on > self.start_on else self.start_on + timedelta(days=1)
+
+    @property
+    def covered_days(self) -> int:
+        return (self.covered_until - self.start_on).days
+
     def overlap_days(self, start: date, end: date) -> int:
         lower = max(self.start_on, start)
-        upper = min(self.end_on, end)
+        upper = min(self.covered_until, end)
         return max(0, (upper - lower).days)
 
     def prorated_to(self, start: date, end: date) -> Quantity:
         """The share of this span that falls inside ``[start, end)``."""
 
-        if self.days <= 0:
-            return Quantity.zero(self.quantity.unit)
         overlap = self.overlap_days(start, end)
         if overlap == 0:
             return Quantity.zero(self.quantity.unit)
-        if overlap == self.days:
+        if overlap == self.covered_days:
             return self.quantity
         # Multiply before dividing: (q * days_in) / days is exact for the
         # common case where the split lands on a whole number of kilowatt
         # hours, while q * (days_in / days) is not.
-        return Quantity(self.quantity.value * Decimal(overlap) / Decimal(self.days), self.quantity.unit)
+        return Quantity(
+            self.quantity.value * Decimal(overlap) / Decimal(self.covered_days), self.quantity.unit
+        )
 
     def describe(self) -> str:
         rollover = " (rolled over)" if self.rolled_over else ""
@@ -154,7 +170,7 @@ def consumption_between(
         contributed = True
         total = total + share
         quality = quality.combine(span.quality)
-        if span.overlap_days(start, end) != span.days:
+        if span.overlap_days(start, end) != span.covered_days:
             quality = quality.combine(Quality.ESTIMATED)
     if not contributed:
         return Quantity.zero(unit), Quality.MISSING
