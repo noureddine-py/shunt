@@ -39,8 +39,17 @@ A tariff with no time-of-use structure gets a single period named `ALL`.
 ## Components
 
 **Fixed.** Per day (`basis="day"`) or per period. A per-period charge is
-prorated; the basis is a policy: none, a nominal 30 days, or the actual length
-of the calendar month.
+billed exactly once for a billing period the agreement covers in full, however
+many days the period has: a 30.00 monthly charge is 30.00 in January and in
+February. When a rate change splits the period, the spans share it by days.
+
+Only a period the agreement covers in part — a move-in or move-out — is
+prorated, and how is a policy (`BillingOptions.proration_basis`): `none`
+(bill the whole charge), `nominal_days` (a 30-day month, the default),
+`calendar_days` (the length of the calendar month the period starts in) or
+`billing_period` (the length of the billing period itself). Twenty days of a
+31-day January at 30.00 a month is 30.00, 20.00, 19.35 and 19.35
+respectively.
 
 **Energy.** A price per kWh, optionally restricted to one period.
 
