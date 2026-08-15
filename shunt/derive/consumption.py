@@ -36,6 +36,10 @@ class ConsumptionSpan:
     opening: Decimal
     closing: Decimal
     rolled_over: bool = False
+    #: The register went down by so little that unwinding it as a rollover
+    #: implies more than half the dial in one span: more likely a misread, a
+    #: correction or an unrecorded meter exchange than real consumption.
+    rollover_doubtful: bool = False
 
     @property
     def days(self) -> int:
@@ -88,6 +92,8 @@ class ConsumptionSpan:
 
     def describe(self) -> str:
         rollover = " (rolled over)" if self.rolled_over else ""
+        if self.rollover_doubtful:
+            rollover = " (doubtful rollover)"
         return (
             f"{self.meter_id}:{self.channel_id} {self.start_on.isoformat()}..{self.end_on.isoformat()} "
             f"{self.quantity.format()} [{self.quality.label}]{rollover}"
@@ -111,9 +117,14 @@ def spans_from_reads(reads: Sequence[RegisterRead], channel: Channel) -> tuple[C
             continue
         raw = current.advance_from(previous, channel.rollover)
         rolled = current.register < previous.register
+        doubtful = rolled and raw * 2 > channel.rollover
         quality = previous.quality.combine(current.quality)
         if not previous.read_type.is_measured or not current.read_type.is_measured:
             quality = quality.combine(Quality.ESTIMATED)
+        if doubtful:
+            # Billed as read, but flagged so the invoice is reviewed rather
+            # than sent with a near-full turn of the dial as actual energy.
+            quality = quality.combine(Quality.SUSPECT)
         spans.append(
             ConsumptionSpan(
                 channel_id=channel.channel_id,
@@ -125,6 +136,7 @@ def spans_from_reads(reads: Sequence[RegisterRead], channel: Channel) -> tuple[C
                 opening=previous.register,
                 closing=current.register,
                 rolled_over=rolled,
+                rollover_doubtful=doubtful,
             )
         )
     return tuple(spans)
