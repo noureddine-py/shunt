@@ -86,3 +86,14 @@ def test_rate_scaled_and_quantized():
     rate = Rate("0.1234567")
     assert rate.quantized().value == Decimal("0.123457")
     assert rate.scaled(2).value == Decimal("0.2469134")
+
+
+@pytest.mark.parametrize(
+    ("amount", "weights"),
+    [("1.00", [1, 2]), ("10.00", [1, 1, 1]), ("0.05", [3, 1, 1]), ("100.00", [7, 3, 5, 9]), ("0.01", [1, 1])],
+)
+def test_a_credit_is_split_as_the_mirror_image_of_the_same_charge(amount, weights):
+    charge = allocate(Money(amount), weights)
+    credit = allocate(Money("-" + amount), weights)
+    assert [part.amount for part in credit] == [-part.amount for part in charge]
+    assert sum(part.amount for part in credit) == -Decimal(amount)
