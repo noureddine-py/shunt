@@ -97,3 +97,20 @@ def test_a_credit_is_split_as_the_mirror_image_of_the_same_charge(amount, weight
     credit = allocate(Money("-" + amount), weights)
     assert [part.amount for part in credit] == [-part.amount for part in charge]
     assert sum(part.amount for part in credit) == -Decimal(amount)
+
+
+@pytest.mark.parametrize(
+    ("currency", "places", "formatted"),
+    [
+        ("KWD", 3, "1,234.567 KWD"),
+        ("OMR", 3, "1,234.567 OMR"),
+        ("USD", 2, "1,234.57 USD"),
+        ("JPY", 0, "1,235 JPY"),
+        ("KRW", 0, "1,235 KRW"),
+    ],
+)
+def test_amounts_round_and_print_to_the_currency_minor_unit(currency, places, formatted):
+    amount = Money("1234.5671", currency)
+    assert Currency.of(currency).places == places
+    assert amount.rounded().amount == Decimal("1234.5671").quantize(Decimal(1).scaleb(-places))
+    assert amount.format() == formatted
