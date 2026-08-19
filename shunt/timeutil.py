@@ -178,9 +178,24 @@ class TimeZoneSpec:
         return candidates[0] if prefer_daylight else candidates[1]
 
     def day_start(self, day: date) -> datetime:
-        """The UTC instant at which a local calendar day begins."""
+        """The UTC instant at which a local calendar day begins.
 
-        return self.from_wall(datetime.combine(day, time()))
+        Usually local midnight. In a zone that springs forward at midnight
+        (``DstRule(minute_of_day=0)``, as some do), midnight never happens on
+        that day; the day begins when the clocks jump, its first instant.
+        """
+
+        midnight = datetime.combine(day, time())
+        try:
+            return self.from_wall(midnight)
+        except DataError:
+            bounds = self.transitions(day.year)
+            if bounds is not None:
+                jump = bounds[0]
+                skipped_from = (jump + self.standard_offset).replace(tzinfo=None)
+                if skipped_from <= midnight < skipped_from + timedelta(minutes=self.dst_offset_minutes):
+                    return jump
+            raise
 
     def day_length(self, day: date) -> timedelta:
         """How long a local day is; 23 or 25 hours across a transition."""

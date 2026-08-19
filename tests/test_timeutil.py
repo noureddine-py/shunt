@@ -130,3 +130,26 @@ def test_floor_and_ceil_snap_to_the_grid():
 
 def test_minutes_of_day():
     assert minutes_of_day(datetime(2026, 1, 1, 13, 45)) == 825
+
+
+class TestMidnightTransitions:
+    """Zones that change their clocks at midnight."""
+
+    zone = TimeZoneSpec("CL", -240, 60, DstRule(9, 6, 1, 0), DstRule(4, 6, 1, 0))
+
+    def test_the_spring_forward_day_begins_when_the_clocks_jump(self):
+        day = date(2026, 9, 6)
+        start = self.zone.day_start(day)
+        assert start == datetime(2026, 9, 6, 4, 0, tzinfo=UTC)
+        assert self.zone.to_wall(start) == datetime(2026, 9, 6, 1, 0)
+        assert self.zone.local_date(start) == day
+        assert self.zone.day_length(day) == timedelta(hours=23)
+        assert self.zone.day_length(date(2026, 9, 5)) == timedelta(hours=24)
+
+    def test_the_fall_back_day_is_twenty_five_hours_long(self):
+        assert self.zone.day_length(date(2026, 4, 4)) == timedelta(hours=25)
+        assert self.zone.day_start(date(2026, 4, 5)) == datetime(2026, 4, 5, 4, 0, tzinfo=UTC)
+
+    def test_other_missing_wall_times_are_still_errors(self):
+        with pytest.raises(DataError):
+            self.zone.from_wall(datetime(2026, 9, 6, 0, 30))
