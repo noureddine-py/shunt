@@ -1,4 +1,4 @@
-.PHONY: test lint example bill clean install
+.PHONY: test lint coverage example bill clean install
 
 PYTHON ?= python3
 SAMPLE ?= examples/sample_utility
@@ -8,6 +8,10 @@ install:
 
 test:
 	$(PYTHON) -m pytest -q
+
+coverage:
+	$(PYTHON) -m coverage run -m pytest -q
+	$(PYTHON) -m coverage report
 
 lint:
 	$(PYTHON) -m compileall -q shunt tests
@@ -24,4 +28,4 @@ feed:
 
 clean:
 	find . -name '__pycache__' -type d -prune -exec rm -rf {} +
-	rm -rf .pytest_cache build dist *.egg-info
+	rm -rf .pytest_cache build dist *.egg-info .coverage

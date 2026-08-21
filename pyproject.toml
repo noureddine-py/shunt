@@ -52,3 +52,14 @@ ignore = ["E501", "B905", "SIM103", "SIM108"]
 [tool.ruff.lint.isort]
 known-first-party = ["shunt"]
 
+[tool.coverage.run]
+branch = true
+source = ["shunt"]
+
+[tool.coverage.report]
+# A floor, not a target: CI fails if a change lowers branch coverage below
+# what the suite already reaches. Raise it as coverage grows.
+fail_under = 90
+show_missing = true
+skip_covered = true
+
