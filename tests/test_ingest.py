@@ -6,6 +6,7 @@ from decimal import Decimal
 import pytest
 from conftest import instant, minimal_feed
 
+from shunt.core.diagnostics import DiagnosticLog
 from shunt.core.identity import ChannelKey
 from shunt.errors import IngestError
 from shunt.ingest.catalog import DirectorySource, MappingSource, load_feed, missing_files
@@ -243,6 +244,22 @@ class TestCatalogAndReference:
         )
         log = data.validate()
         assert "agreement.unknown_tariff" in log.by_code()
+
+    def test_cross_file_problems_reach_the_feed_diagnostics(self):
+        feed = minimal_feed(
+            agreements=(
+                "agreement_id,account_id,site_id,tariff_code,start_on\n"
+                "AG-1,A-1,S-1,NOPE,2020-01-01\n"
+            )
+        )
+        assert "agreement.unknown_tariff" in feed.diagnostics.by_code()
+        assert feed.diagnostics.has_errors
+
+    def test_validation_fills_an_empty_log_it_is_given(self):
+        data = build_reference(sites=parse_sites("site_id\nS-1\n"))
+        log = DiagnosticLog()
+        returned = data.validate(log)
+        assert returned is log and "site.no_agreement" in log.by_code()
 
     def test_directory_source_needs_a_directory(self):
         with pytest.raises(IngestError):
