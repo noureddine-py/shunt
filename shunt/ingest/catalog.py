@@ -8,14 +8,15 @@ directory without either knowing about the other.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
 from ..core.diagnostics import DiagnosticLog
 from ..core.identity import ChannelKey
-from ..errors import IngestError
+from ..errors import IngestError, ShuntError
 from ..model.reading import IntervalRecord, RegisterRead
 from .commercial import parse_accounts, parse_agreements, parse_cycles, parse_network
 from .parties import parse_channels, parse_meters, parse_sites
@@ -113,25 +114,35 @@ def load_feed(source: FeedSource, validate: bool = True) -> Feed:
         raise IngestError("feed is missing mandatory files", files=list(absent))
 
     diagnostics = DiagnosticLog()
-    sites = parse_sites(_require(source, "sites"))
+    with _reading("sites"):
+        sites = parse_sites(_require(source, "sites"))
     channels_text = source.read("channels")
-    channels = parse_channels(channels_text) if channels_text else ()
-    meters = parse_meters(_require(source, "meters"), channels)
+    with _reading("channels"):
+        channels = parse_channels(channels_text) if channels_text else ()
+    with _reading("meters"):
+        meters = parse_meters(_require(source, "meters"), channels)
 
     cycles_text = source.read("cycles")
-    cycles = parse_cycles(cycles_text) if cycles_text else ()
-    accounts = parse_accounts(_require(source, "accounts"), cycles)
-    agreements = parse_agreements(_require(source, "agreements"))
+    with _reading("cycles"):
+        cycles = parse_cycles(cycles_text) if cycles_text else ()
+    with _reading("accounts"):
+        accounts = parse_accounts(_require(source, "accounts"), cycles)
+    with _reading("agreements"):
+        agreements = parse_agreements(_require(source, "agreements"))
 
-    tariffs = parse_tariffs(_require(source, "tariffs"))
+    with _reading("tariffs"):
+        tariffs = parse_tariffs(_require(source, "tariffs"))
     calendars_text = source.read("calendars")
-    calendars = parse_calendars(calendars_text) if calendars_text else ()
+    with _reading("calendars"):
+        calendars = parse_calendars(calendars_text) if calendars_text else ()
     holidays_text = source.read("holidays")
     if holidays_text:
-        calendars = apply_holidays(calendars, parse_holidays(holidays_text))
+        with _reading("holidays"):
+            calendars = apply_holidays(calendars, parse_holidays(holidays_text))
 
     network_text = source.read("network")
-    network = parse_network(network_text) if network_text else None
+    with _reading("network"):
+        network = parse_network(network_text) if network_text else None
 
     reference = build_reference(
         sites=sites,
@@ -145,7 +156,8 @@ def load_feed(source: FeedSource, validate: bool = True) -> Feed:
     )
 
     reads_text = source.read("reads")
-    reads = parse_reads(reads_text) if reads_text else ()
+    with _reading("reads"):
+        reads = parse_reads(reads_text) if reads_text else ()
     intervals_text = source.read("intervals")
     resolutions = {
         channel.key: channel.resolution_minutes
@@ -153,12 +165,29 @@ def load_feed(source: FeedSource, validate: bool = True) -> Feed:
         for channel in meter.channels
         if channel.resolution_minutes is not None
     }
-    intervals = parse_intervals(intervals_text, resolutions=resolutions) if intervals_text else ()
+    with _reading("intervals"):
+        intervals = parse_intervals(intervals_text, resolutions=resolutions) if intervals_text else ()
 
     if validate:
         reference.validate(diagnostics)
         _check_readings(reference, reads, intervals, diagnostics)
     return Feed(reference, reads, intervals, diagnostics)
+
+
+@contextmanager
+def _reading(name: str) -> Iterator[None]:
+    """Name the file in any error raised while it is parsed.
+
+    A line number on its own does not say much when a feed has twelve files:
+    "not a number (line=40)" could be any of them.
+    """
+
+    try:
+        yield
+    except ShuntError as exc:
+        if "file" in exc.context:
+            raise
+        raise exc.with_context(file=spec_for(name).filename) from exc
 
 
 def _require(source: FeedSource, name: str) -> str:

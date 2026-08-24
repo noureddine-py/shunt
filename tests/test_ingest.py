@@ -8,7 +8,7 @@ from conftest import instant, minimal_feed
 
 from shunt.core.diagnostics import DiagnosticLog
 from shunt.core.identity import ChannelKey
-from shunt.errors import IngestError
+from shunt.errors import DataError, IngestError
 from shunt.ingest.catalog import DirectorySource, MappingSource, load_feed, missing_files
 from shunt.ingest.commercial import parse_accounts, parse_agreements, parse_cycles, parse_network
 from shunt.ingest.parties import parse_channels, parse_meters, parse_sites
@@ -62,6 +62,19 @@ class TestParties:
         with pytest.raises(IngestError):
             parse_sites("site_id\nS-1\nS-1\n")
 
+    def test_duplicate_rows_name_every_line_they_appear_on(self):
+        with pytest.raises(IngestError) as caught:
+            parse_sites("site_id\nS-1\nS-2\ns-1\n")
+        assert caught.value.context["values"] == ["S-1"]
+        assert caught.value.context["lines"] == [2, 4]
+
+    def test_a_record_the_model_refuses_is_reported_at_its_line(self):
+        text = "site_id,connected_on,disconnected_on\nS-1,,\nS-2,2020-01-02,2020-01-01\n"
+        with pytest.raises(DataError) as caught:
+            parse_sites(text)
+        assert caught.value.context["line"] == 3
+        assert caught.value.context["site_id"] == "S-2"
+
     def test_channels_take_their_unit_from_the_kind(self):
         channels = parse_channels("meter_id,channel_id,kind,direction\nM-1,2,reactive,export\n")
         assert channels[0].kind is ChannelKind.REACTIVE
@@ -96,6 +109,19 @@ class TestCommercial:
     def test_accounts_without_a_cycle_take_the_default(self):
         accounts = parse_accounts("account_id\nA-1\n")
         assert accounts[0].cycle.code == "MONTHLY-1"
+
+    def test_duplicate_accounts_cycles_and_agreements_are_rejected_with_their_lines(self):
+        with pytest.raises(IngestError) as caught:
+            parse_accounts("account_id\nA-1\nA-1\n")
+        assert caught.value.context["lines"] == [2, 3]
+        with pytest.raises(IngestError):
+            parse_cycles("cycle_code\nM-1\nM-1\n")
+        with pytest.raises(IngestError):
+            parse_agreements(
+                "agreement_id,account_id,site_id,tariff_code,start_on\n"
+                "AG-1,A-1,S-1,T,2026-01-01\n"
+                "AG-1,A-2,S-2,T,2026-01-01\n"
+            )
 
     def test_agreements_split_their_meter_list(self):
         text = (
@@ -254,6 +280,19 @@ class TestCatalogAndReference:
         )
         assert "agreement.unknown_tariff" in feed.diagnostics.by_code()
         assert feed.diagnostics.has_errors
+
+    def test_an_error_while_loading_names_the_file_and_line(self):
+        with pytest.raises(IngestError) as caught:
+            minimal_feed(intervals="meter_id,channel_id,start,value\nM-1,1,2026-01-01T00:00:00Z,lots\n")
+        assert caught.value.context["file"] == "intervals.csv"
+        assert caught.value.context["line"] == 2
+        assert "file=intervals.csv" in str(caught.value)
+
+    def test_a_parse_error_in_a_reference_file_names_that_file(self):
+        with pytest.raises(DataError) as caught:
+            minimal_feed(meters="meter_id,site_id,installed_on,removed_on\nM-1,S-1,2026-02-01,2026-01-01\n")
+        assert caught.value.context["file"] == "meters.csv"
+        assert caught.value.context["line"] == 2
 
     def test_validation_fills_an_empty_log_it_is_given(self):
         data = build_reference(sites=parse_sites("site_id\nS-1\n"))

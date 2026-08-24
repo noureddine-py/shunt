@@ -13,7 +13,15 @@ from ..model.enums import ReadType
 from ..model.quality import Quality
 from ..model.reading import IntervalRecord, RegisterRead
 from ..series.frame import IntervalSeries
-from .coerce import field_date, field_decimal, field_enum, field_instant, field_int, field_text
+from .coerce import (
+    field_date,
+    field_decimal,
+    field_enum,
+    field_instant,
+    field_int,
+    field_text,
+    located,
+)
 from .spec import spec_for
 
 __all__ = [
@@ -32,33 +40,35 @@ def parse_reads(text: str) -> tuple[RegisterRead, ...]:
     _, rows = read_records(text, required=spec.required)
     reads: list[RegisterRead] = []
     for row in rows:
-        key = ChannelKey.of(field_text(row, "meter_id"), field_text(row, "channel_id"))
-        reads.append(
-            RegisterRead(
-                key=key,
-                read_on=field_date(row, "read_on"),
-                register=field_decimal(row, "register"),
-                read_type=field_enum(row, "read_type", ReadType.parse, ReadType.ACTUAL),
-                quality=field_enum(row, "quality", Quality.parse, Quality.ACTUAL),
-                read_at=field_instant(row, "read_at") if row.has("read_at") else None,
-                source=field_text(row, "source", ""),
+        with located(row):
+            key = ChannelKey.of(field_text(row, "meter_id"), field_text(row, "channel_id"))
+            reads.append(
+                RegisterRead(
+                    key=key,
+                    read_on=field_date(row, "read_on"),
+                    register=field_decimal(row, "register"),
+                    read_type=field_enum(row, "read_type", ReadType.parse, ReadType.ACTUAL),
+                    quality=field_enum(row, "quality", Quality.parse, Quality.ACTUAL),
+                    read_at=field_instant(row, "read_at") if row.has("read_at") else None,
+                    source=field_text(row, "source", ""),
+                )
             )
-        )
-    _reject_duplicate_reads(reads)
+    _reject_duplicate_reads(reads, [row.line for row in rows])
     return tuple(reads)
 
 
-def _reject_duplicate_reads(reads: Sequence[RegisterRead]) -> None:
-    seen: set[tuple[str, str, str]] = set()
-    for read in reads:
+def _reject_duplicate_reads(reads: Sequence[RegisterRead], lines: Sequence[int]) -> None:
+    seen: dict[tuple[str, str, str], int] = {}
+    for read, line in zip(reads, lines):
         marker = (read.key.meter_id, read.key.channel_id, read.read_on.isoformat())
         if marker in seen:
             raise IngestError(
                 "two reads for the same channel on the same day",
                 channel=str(read.key),
                 read_on=read.read_on.isoformat(),
+                lines=[seen[marker], line],
             )
-        seen.add(marker)
+        seen[marker] = line
 
 
 def parse_intervals(
@@ -78,18 +88,19 @@ def parse_intervals(
     _, rows = read_records(text, required=spec.required)
     records: list[IntervalRecord] = []
     for row in rows:
-        key = ChannelKey.of(field_text(row, "meter_id"), field_text(row, "channel_id"))
-        fallback = (resolutions or {}).get(key, default_duration)
-        records.append(
-            IntervalRecord(
-                key=key,
-                start=field_instant(row, "start"),
-                duration_minutes=field_int(row, "duration_minutes", fallback),
-                value=field_decimal(row, "value"),
-                quality=field_enum(row, "quality", Quality.parse, Quality.ACTUAL),
-                source=field_text(row, "source", ""),
+        with located(row):
+            key = ChannelKey.of(field_text(row, "meter_id"), field_text(row, "channel_id"))
+            fallback = (resolutions or {}).get(key, default_duration)
+            records.append(
+                IntervalRecord(
+                    key=key,
+                    start=field_instant(row, "start"),
+                    duration_minutes=field_int(row, "duration_minutes", fallback),
+                    value=field_decimal(row, "value"),
+                    quality=field_enum(row, "quality", Quality.parse, Quality.ACTUAL),
+                    source=field_text(row, "source", ""),
+                )
             )
-        )
     return tuple(records)
 
 

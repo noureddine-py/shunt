@@ -16,8 +16,10 @@ from .coerce import (
     field_enum,
     field_int,
     field_text,
+    located,
     optional_date,
     optional_decimal,
+    reject_duplicates,
 )
 from .spec import spec_for
 
@@ -34,14 +36,16 @@ def parse_cycles(text: str) -> tuple[BillingCycle, ...]:
     _, rows = read_records(text, required=spec.required)
     cycles: list[BillingCycle] = []
     for row in rows:
-        cycles.append(
-            BillingCycle(
-                code=field_text(row, "cycle_code"),
-                kind=field_enum(row, "kind", CycleKind.parse, CycleKind.MONTHLY),
-                anchor_day=field_int(row, "anchor_day", 1),
-                length_days=field_int(row, "length_days", 30),
+        with located(row):
+            cycles.append(
+                BillingCycle(
+                    code=field_text(row, "cycle_code"),
+                    kind=field_enum(row, "kind", CycleKind.parse, CycleKind.MONTHLY),
+                    anchor_day=field_int(row, "anchor_day", 1),
+                    length_days=field_int(row, "length_days", 30),
+                )
             )
-        )
+    reject_duplicates([(cycle.code, row.line) for cycle, row in zip(cycles, rows)], "cycle_code")
     return tuple(cycles)
 
 
@@ -69,18 +73,22 @@ def parse_accounts(
                     known=sorted(by_code)[:5],
                 )
             cycle = by_code[normalised]
-        accounts.append(
-            Account(
-                account_id=field_text(row, "account_id"),
-                name=field_text(row, "name", ""),
-                customer_class=field_enum(row, "customer_class", CustomerClass.parse, CustomerClass.RESIDENTIAL),
-                currency=field_text(row, "currency", "USD"),
-                cycle=cycle,
-                tax_zone=field_text(row, "tax_zone", "DEFAULT"),
-                opened_on=optional_date(row, "opened_on"),
-                closed_on=optional_date(row, "closed_on"),
+        with located(row):
+            accounts.append(
+                Account(
+                    account_id=field_text(row, "account_id"),
+                    name=field_text(row, "name", ""),
+                    customer_class=field_enum(
+                        row, "customer_class", CustomerClass.parse, CustomerClass.RESIDENTIAL
+                    ),
+                    currency=field_text(row, "currency", "USD"),
+                    cycle=cycle,
+                    tax_zone=field_text(row, "tax_zone", "DEFAULT"),
+                    opened_on=optional_date(row, "opened_on"),
+                    closed_on=optional_date(row, "closed_on"),
+                )
             )
-        )
+    reject_duplicates([(account.account_id, row.line) for account, row in zip(accounts, rows)], "account_id")
     return tuple(accounts)
 
 
@@ -92,20 +100,25 @@ def parse_agreements(text: str) -> tuple[Agreement, ...]:
     agreements: list[Agreement] = []
     for row in rows:
         meters = row.optional("meter_ids")
-        agreements.append(
-            Agreement(
-                agreement_id=field_text(row, "agreement_id"),
-                account_id=field_text(row, "account_id"),
-                site_id=field_text(row, "site_id"),
-                tariff_code=field_text(row, "tariff_code"),
-                start_on=field_date(row, "start_on"),
-                end_on=optional_date(row, "end_on"),
-                contracted_demand_kw=optional_decimal(row, "contracted_demand_kw"),
-                ratchet_percent=optional_decimal(row, "ratchet_percent"),
-                power_factor_target=optional_decimal(row, "power_factor_target"),
-                meter_ids=tuple(part.strip() for part in meters.split("|") if part.strip()) if meters else (),
+        with located(row):
+            agreements.append(
+                Agreement(
+                    agreement_id=field_text(row, "agreement_id"),
+                    account_id=field_text(row, "account_id"),
+                    site_id=field_text(row, "site_id"),
+                    tariff_code=field_text(row, "tariff_code"),
+                    start_on=field_date(row, "start_on"),
+                    end_on=optional_date(row, "end_on"),
+                    contracted_demand_kw=optional_decimal(row, "contracted_demand_kw"),
+                    ratchet_percent=optional_decimal(row, "ratchet_percent"),
+                    power_factor_target=optional_decimal(row, "power_factor_target"),
+                    meter_ids=tuple(part.strip() for part in meters.split("|") if part.strip()) if meters else (),
+                )
             )
-        )
+    reject_duplicates(
+        [(agreement.agreement_id, row.line) for agreement, row in zip(agreements, rows)],
+        "agreement_id",
+    )
     _check_overlaps(agreements)
     return tuple(agreements)
 
@@ -134,30 +147,31 @@ def parse_network(text: str) -> NetworkModel:
     substations: Registry[str, Substation] = Registry("substation")
     feeders: Registry[str, Feeder] = Registry("feeder")
     for row in rows:
-        substation_id = field_text(row, "substation_id")
-        key = substation_id.strip().upper()
-        if key not in substations:
-            substations.add(
-                key,
-                Substation(
-                    substation_id=substation_id,
-                    name=field_text(row, "substation_name", ""),
-                    voltage=field_enum(
-                        row,
-                        "substation_voltage",
-                        ServiceVoltage.parse,
-                        ServiceVoltage.SUBTRANSMISSION,
+        with located(row):
+            substation_id = field_text(row, "substation_id")
+            key = substation_id.strip().upper()
+            if key not in substations:
+                substations.add(
+                    key,
+                    Substation(
+                        substation_id=substation_id,
+                        name=field_text(row, "substation_name", ""),
+                        voltage=field_enum(
+                            row,
+                            "substation_voltage",
+                            ServiceVoltage.parse,
+                            ServiceVoltage.SUBTRANSMISSION,
+                        ),
                     ),
-                ),
+                )
+            feeder = Feeder(
+                feeder_id=field_text(row, "feeder_id"),
+                substation_id=substation_id,
+                name=field_text(row, "name", ""),
+                nominal_voltage=field_enum(row, "nominal_voltage", ServiceVoltage.parse, ServiceVoltage.PRIMARY),
+                loss_percent=optional_decimal(row, "loss_percent") or 0,
             )
-        feeder = Feeder(
-            feeder_id=field_text(row, "feeder_id"),
-            substation_id=substation_id,
-            name=field_text(row, "name", ""),
-            nominal_voltage=field_enum(row, "nominal_voltage", ServiceVoltage.parse, ServiceVoltage.PRIMARY),
-            loss_percent=optional_decimal(row, "loss_percent") or 0,
-        )
-        feeders.add(feeder.feeder_id, feeder)
+            feeders.add(feeder.feeder_id, feeder)
     model = NetworkModel(substations, Registry("feeder"), LossFactors())
     for feeder in feeders:
         model.add_feeder(feeder)

@@ -35,7 +35,7 @@ from ..model.tariff import (
 )
 from ..money import Money, Rate
 from ..units import Unit
-from .coerce import field_date, field_enum, field_text, optional_date, optional_decimal
+from .coerce import field_date, field_enum, field_text, located, optional_date, optional_decimal
 from .spec import spec_for
 
 __all__ = ["parse_tariffs", "parse_calendars", "parse_holidays", "parse_blocks", "parse_clock"]
@@ -180,7 +180,8 @@ def parse_tariffs(text: str) -> tuple[Tariff, ...]:
                 line=row.line,
             )
         components: list[RateComponent] = entry["components"]  # type: ignore[assignment]
-        components.append(_component_from_row(row, currency))
+        with located(row):
+            components.append(_component_from_row(row, currency))
         names.setdefault(code, field_text(row, "name", ""))
         if row.has("customer_class"):
             classes[code] = field_enum(row, "customer_class", CustomerClass.parse, CustomerClass.RESIDENTIAL)
@@ -223,17 +224,18 @@ def parse_calendars(text: str) -> tuple[TouCalendar, ...]:
         season_name = field_text(row, "season").strip().upper()
         names.setdefault(code, field_text(row, "name", ""))
         season_store = seasons.setdefault(code, {})
-        if season_name not in season_store:
-            start_month, start_day = _month_day(field_text(row, "season_start", "01-01"), "season_start")
-            end_month, end_day = _month_day(field_text(row, "season_end", "12-31"), "season_end")
-            season_store[season_name] = Season(season_name, start_month, start_day, end_month, end_day)
-        day_type = field_enum(row, "day_type", DayType.parse, DayType.WEEKDAY)
-        window = TouWindow(
-            period=field_text(row, "period"),
-            kind=field_enum(row, "period_kind", PeriodKind.parse, PeriodKind.OFF_PEAK),
-            start_minute=parse_clock(field_text(row, "start_time")),
-            end_minute=parse_clock(field_text(row, "end_time")),
-        )
+        with located(row):
+            if season_name not in season_store:
+                start_month, start_day = _month_day(field_text(row, "season_start", "01-01"), "season_start")
+                end_month, end_day = _month_day(field_text(row, "season_end", "12-31"), "season_end")
+                season_store[season_name] = Season(season_name, start_month, start_day, end_month, end_day)
+            day_type = field_enum(row, "day_type", DayType.parse, DayType.WEEKDAY)
+            window = TouWindow(
+                period=field_text(row, "period"),
+                kind=field_enum(row, "period_kind", PeriodKind.parse, PeriodKind.OFF_PEAK),
+                start_minute=parse_clock(field_text(row, "start_time")),
+                end_minute=parse_clock(field_text(row, "end_time")),
+            )
         windows.setdefault(code, {}).setdefault((season_name, day_type), []).append(window)
 
     calendars: list[TouCalendar] = []

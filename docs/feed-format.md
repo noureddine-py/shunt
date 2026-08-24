@@ -9,6 +9,13 @@ field is a literal quote, and a newline inside quotes is data. Column names
 are lower-cased on read; unknown columns are ignored; a missing required
 column is reported before any row is parsed.
 
+A file that cannot be loaded is reported with its name and the physical line
+of the record at fault (`file=meters.csv, line=7`), including records whose
+fields parse but which the model refuses, such as a meter removed before it was
+installed. An identifier that appears on more than one row of `sites.csv`,
+`meters.csv`, `channels.csv`, `accounts.csv`, `cycles.csv` or `agreements.csv`
+is refused, and the error lists every line it was found on.
+
 Identifiers are normalised on the way in: upper-cased, trimmed, internal
 whitespace collapsed to `_`. `s-1`, `S-1` and ` s 1 ` are the same site.
 
