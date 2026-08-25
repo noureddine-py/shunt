@@ -1,10 +1,13 @@
 # The command line
 
 ```
-shunt [--data DIR] [--zone ZONE] [--currency CUR] [--resolution MIN] [-v] <command>
+shunt [--data DIR] [--encoding ENC] [--zone ZONE] [--currency CUR] [--resolution MIN] [-v] <command>
 ```
 
-`--data` is the feed directory (default `.`). `--zone` overrides the time zone
+`--data` is the feed directory (default `.`). `--encoding` is the text
+encoding its files are written in (default `utf-8`); a file that is not valid
+in it is reported with its name and line, not read with replacement
+characters. `--zone` overrides the time zone
 the calendar is read in; the zones that ship with the engine are `UTC`,
 `NA_EASTERN`, `NA_CENTRAL`, `NA_PACIFIC`, `EU_CENTRAL` and `AU_EASTERN`.
 

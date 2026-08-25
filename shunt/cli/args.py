@@ -132,6 +132,7 @@ def build_parser(commands: Sequence[CommandSpec] = COMMANDS) -> argparse.Argumen
         description="Metering, tariff and settlement engine.",
     )
     parser.add_argument("--data", default=".", help="directory holding the feed CSV files")
+    parser.add_argument("--encoding", default="utf-8", help="text encoding of the feed files")
     parser.add_argument("--zone", default=None, help="time zone the calendar is read in")
     parser.add_argument("--currency", default=None, help="three letter currency code")
     parser.add_argument("--resolution", type=int, default=None, help="interval resolution in minutes")

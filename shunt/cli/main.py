@@ -64,6 +64,7 @@ def run(argv: Sequence[str] | None = None, stream=None) -> int:
     try:
         context = build_context(
             data_dir=args.data,
+            encoding=args.encoding,
             zone=args.zone,
             currency=args.currency,
             resolution=args.resolution,

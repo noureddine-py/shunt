@@ -304,6 +304,29 @@ class TestCatalogAndReference:
         with pytest.raises(IngestError):
             DirectorySource("/nowhere/at/all")
 
+    def test_a_byte_order_mark_before_a_quoted_header_is_dropped(self, tmp_path):
+        (tmp_path / "sites.csv").write_bytes(b'\xef\xbb\xbf"site_id","name"\r\nS-1,Elm\r\n')
+        text = DirectorySource(tmp_path).read("sites")
+        assert parse_sites(text)[0].name == "Elm"
+        in_memory = MappingSource({"sites": '\ufeff"site_id","name"\nS-1,Elm\n'}).read("sites")
+        assert parse_sites(in_memory)[0].name == "Elm"
+
+    def test_bytes_that_are_not_utf8_are_reported_with_the_file_and_line(self, tmp_path):
+        (tmp_path / "sites.csv").write_bytes(b"site_id,name\nS-1,Elm\nS-2,Caf\xe9 Rouge\n")
+        with pytest.raises(IngestError) as caught:
+            DirectorySource(tmp_path).read("sites")
+        assert caught.value.context["file"] == "sites.csv"
+        assert caught.value.context["line"] == 3
+
+    def test_a_feed_in_another_encoding_can_be_declared(self, tmp_path):
+        (tmp_path / "sites.csv").write_bytes(b"site_id,name\nS-2,Caf\xe9 Rouge\n")
+        text = DirectorySource(tmp_path, encoding="latin-1").read("sites")
+        assert parse_sites(text)[0].name == "Caf\u00e9 Rouge"
+
+    def test_an_unknown_encoding_is_refused_up_front(self, tmp_path):
+        with pytest.raises(IngestError):
+            DirectorySource(tmp_path, encoding="klingon")
+
     def test_sample_feed_loads_without_errors(self, sample_feed):
         assert not sample_feed.diagnostics.has_errors
         assert len(sample_feed.reference.sites) == 5

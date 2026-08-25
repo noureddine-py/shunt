@@ -110,6 +110,7 @@ def build_context(
     verbose: bool = False,
     writer: Callable[[str], None] | None = None,
     stream: TextIO | None = None,
+    encoding: str = "utf-8",
 ) -> CliContext:
     """Load a feed from ``data_dir`` and assemble the context around it."""
 
@@ -122,7 +123,7 @@ def build_context(
         changes["resolution_minutes"] = int(resolution)
     config = DEFAULT_CONFIG.replace(**changes) if changes else DEFAULT_CONFIG
 
-    source = DirectorySource(data_dir)
+    source = DirectorySource(data_dir, encoding=encoding)
     feed = load_feed(source)
     if writer is None:
         if stream is not None:
