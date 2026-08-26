@@ -221,6 +221,23 @@ class TestReadings:
         )
         assert records[0].duration_minutes == 60
 
+    @pytest.mark.parametrize("spelling", ["nan", "NaN", "sNaN", "inf", "-Infinity"])
+    def test_a_reading_that_is_not_a_finite_number_is_refused(self, spelling):
+        text = (
+            "meter_id,channel_id,start,value\n"
+            "M-1,1,2026-01-01T00:00:00Z,1\n"
+            f"M-1,1,2026-01-01T01:00:00Z,{spelling}\n"
+        )
+        with pytest.raises(IngestError) as caught:
+            parse_intervals(text, default_duration=60)
+        assert caught.value.context["line"] == 3 and caught.value.context["column"] == "value"
+
+    def test_optional_numbers_are_held_to_the_same_rule(self):
+        with pytest.raises(IngestError):
+            parse_sites("site_id,floor_area_sqm\nS-1,Infinity\n")
+        with pytest.raises(IngestError):
+            parse_reads("meter_id,channel_id,read_on,register\nM-1,1,2026-01-01,NaN\n")
+
     def test_intervals_group_and_sort(self):
         text = (
             "meter_id,channel_id,start,value\n"

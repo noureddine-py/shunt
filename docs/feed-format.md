@@ -100,7 +100,10 @@ the register, using the channel's `register_digits`.
 `intervals.csv` holds interval data. `duration_minutes` may be omitted, in
 which case the channel's `resolution_minutes` is used — most head-end exports
 do not state an interval length, because it is a property of the meter.
-`quality` is `actual`, `estimated`, `edited`, `suspect` or `missing`.
+`quality` is `actual`, `estimated`, `edited`, `suspect` or `missing`. A value
+must be a finite number: `nan` or `inf`, which some export tools write for a
+reading they do not have, is refused with its line. Send the row with quality
+`missing` instead, or leave it out.
 
 ## network.csv
 

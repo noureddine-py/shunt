@@ -18,6 +18,9 @@ tagged when a layer of the engine becomes usable on its own.
   a quoted first header), undecodable bytes are an `IngestError` naming the
   file and line instead of a `UnicodeDecodeError` traceback, and the command
   line takes `--encoding` for feeds that are not UTF-8.
+* `NaN` and `Infinity` are refused in every numeric column. They parsed as
+  `Decimal` and reached billing, where the first comparison raised
+  `InvalidOperation` with no hint of the line.
 
 ## 0.6.0
 
