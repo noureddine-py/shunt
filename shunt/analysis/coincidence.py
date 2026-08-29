@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
+from ..core.identity import normalise_id
 from ..errors import SeriesError
 from ..series.aggregate import PeakResult, peak_demand, rolling_demand
 from ..series.frame import IntervalSeries
@@ -75,7 +76,7 @@ class CoincidenceReport:
         return total / self.system_peak_kw
 
     def entry_for(self, site_id: str) -> CoincidenceEntry | None:
-        wanted = site_id.strip().upper()
+        wanted = normalise_id(site_id, "site id")
         for entry in self.entries:
             if entry.site_id == wanted:
                 return entry
@@ -114,5 +115,5 @@ def coincidence_report(
             demand = rolling_demand(series, window)
             if demand.covers(peak.start):
                 at_peak = demand.value_at(peak.start)
-        entries.append(CoincidenceEntry(site_id.strip().upper(), own.value, at_peak))
+        entries.append(CoincidenceEntry(normalise_id(site_id, "site id"), own.value, at_peak))
     return CoincidenceReport(peak, tuple(entries), window_minutes)

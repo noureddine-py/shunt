@@ -5,7 +5,7 @@ from __future__ import annotations
 from argparse import Namespace
 
 from ..core.diagnostics import Severity
-from ..core.identity import ChannelKey
+from ..core.identity import ChannelKey, normalise_id
 from ..errors import CliError
 from ..ingest.spec import describe_feed
 from ..report.quality import render_diagnostics, render_vee
@@ -55,7 +55,8 @@ def channels(context: CliContext, args: Namespace) -> int:
     """List interval channels with the share of usable data in the period."""
 
     start, end = resolve_period(args.from_date, args.to_date, args.month)
-    wanted = getattr(args, "site", None)
+    site = getattr(args, "site", None)
+    wanted = normalise_id(site, "site id") if site else None
     table = Table(
         (
             Column("channel"),
@@ -68,7 +69,7 @@ def channels(context: CliContext, args: Namespace) -> int:
         title=f"channels {start.isoformat()}..{end.isoformat()}",
     )
     for meter in context.reference.meters:
-        if wanted and meter.site_id != wanted.strip().upper():
+        if wanted and meter.site_id != wanted:
             continue
         for channel in meter.channels:
             if not channel.is_interval:
