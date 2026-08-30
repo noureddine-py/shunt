@@ -307,6 +307,51 @@ class TestReadings:
         with pytest.raises(IngestError):
             parse_reads("meter_id,channel_id,read_on,register\nM-1,1,2026-01-01,NaN\n")
 
+    def test_two_rows_for_one_interval_name_both_lines(self):
+        text = (
+            "meter_id,channel_id,start,value\n"
+            "M-1,1,2026-01-01T00:00:00Z,1\n"
+            "M-1,1,2026-01-01T01:00:00Z,2\n"
+            "m-1,1,2026-01-01T00:00:00+00:00,1\n"
+        )
+        with pytest.raises(IngestError) as caught:
+            parse_intervals(text, default_duration=60)
+        assert caught.value.context["lines"] == [2, 4]
+
+    def test_local_timestamps_repeating_across_the_autumn_change_are_caught(self):
+        # Without an offset a stamp is read as UTC, so a head-end that writes
+        # local wall time repeats 01:00 on the 25-hour day.
+        text = (
+            "meter_id,channel_id,start,value\n"
+            "M-1,1,2026-11-01T00:00:00,1\n"
+            "M-1,1,2026-11-01T01:00:00,1\n"
+            "M-1,1,2026-11-01T01:00:00,1\n"
+        )
+        with pytest.raises(IngestError) as caught:
+            parse_intervals(text, default_duration=60)
+        assert caught.value.context["lines"] == [3, 4]
+
+    def test_offsets_keep_the_repeated_hour_apart(self):
+        text = (
+            "meter_id,channel_id,start,value\n"
+            "M-1,1,2026-11-01T01:00:00-04:00,1\n"
+            "M-1,1,2026-11-01T01:00:00-05:00,2\n"
+        )
+        records = parse_intervals(text, default_duration=60)
+        assert [record.start.hour for record in records] == [5, 6]
+
+    def test_a_row_whose_length_is_not_the_channel_resolution_is_refused(self):
+        text = "meter_id,channel_id,start,duration_minutes,value\nM-1,1,2026-01-01T00:00:00Z,30,1\n"
+        with pytest.raises(IngestError) as caught:
+            parse_intervals(text, resolutions={ChannelKey.of("M-1", "1"): 60})
+        assert caught.value.context["line"] == 2 and caught.value.context["expected"] == 60
+
+    def test_a_row_between_interval_boundaries_is_refused(self):
+        text = "meter_id,channel_id,start,value\nM-1,1,2026-01-01T00:00:00Z,1\nM-1,1,2026-01-01T00:40:00Z,1\n"
+        with pytest.raises(IngestError) as caught:
+            parse_intervals(text, default_duration=30)
+        assert caught.value.context["line"] == 3
+
     def test_intervals_group_and_sort(self):
         text = (
             "meter_id,channel_id,start,value\n"
