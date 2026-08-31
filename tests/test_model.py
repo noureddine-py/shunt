@@ -114,6 +114,11 @@ class TestChannel:
         channel = Channel("1", "M-1", kind=ChannelKind.REACTIVE)
         assert channel.unit is Unit.KVARH
 
+    def test_the_engineering_unit_is_the_declared_unit_or_the_kind_unit(self):
+        assert Channel("1", "M-1", kind=ChannelKind.DEMAND).engineering_unit is Unit.KW
+        assert Channel("1", "M-1", unit=Unit.WH).engineering_unit is Unit.WH
+        assert Channel("1", "M-1", unit=Unit.WH).scale(1000).unit is Unit.WH
+
     def test_unit_must_match_the_kind(self):
         with pytest.raises(DataError):
             Channel("1", "M-1", kind=ChannelKind.ENERGY, unit=Unit.KW)

@@ -180,12 +180,12 @@ def series_for_channel(
         if start is None or end is None:
             raise IngestError("no interval data for channel", channel=str(channel.key))
         resolution = channel.resolution_minutes or 30
-        return IntervalSeries.blank(start, end, resolution, channel.unit, channel.key)
+        return IntervalSeries.blank(start, end, resolution, channel.engineering_unit, channel.key)
     return IntervalSeries.from_records(
         list(items),
         start=start,
         end=end,
         resolution_minutes=channel.resolution_minutes,
-        unit=channel.unit,
+        unit=channel.engineering_unit,
         key=channel.key,
     )
