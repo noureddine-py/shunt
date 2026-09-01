@@ -38,6 +38,10 @@ tagged when a layer of the engine becomes usable on its own.
   interval boundaries, naming the lines. Duplicates were only caught later,
   when a series was built, with no line, and an off-grid row was silently
   moved into the interval that contained it.
+* `vee.zero_run` reports a run of zeroes wherever it starts. It only compared
+  each interval with zero, not the one before it, so a run that followed a
+  non-zero reading was never reported; only a run at the very start of a
+  series was.
 
 ## 0.6.0
 
