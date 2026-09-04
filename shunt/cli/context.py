@@ -64,11 +64,23 @@ class CliContext:
             )
         return agreement
 
+    def vee_settings(self, key):
+        """The VEE settings every command uses for one channel.
+
+        Billing, settlement and the ``vee`` command must agree on what the
+        pipeline does to a channel, or ``vee`` shows an operator a result the
+        bill was never computed from.  This is the one place they come from.
+        """
+
+        from ..vee.pipeline import VeeSettings
+
+        return VeeSettings().for_channel(self.reference.channel(key))
+
     def channel_series(self, key, start: date, end: date, clean: bool = True):
         """The series for one channel over a local date range."""
 
         from ..ingest.readings import series_for_channel
-        from ..vee.pipeline import VeeSettings, run_vee
+        from ..vee.pipeline import run_vee
 
         channel = self.reference.channel(key)
         records = self.feed.intervals_by_channel()
@@ -80,7 +92,7 @@ class CliContext:
         )
         if not clean:
             return series
-        return run_vee(series, VeeSettings().for_channel(channel)).final
+        return run_vee(series, self.vee_settings(key)).final
 
     def site_series(self, site_id: str, start: date, end: date, clean: bool = True):
         """The summed import energy of every interval channel at a site."""
