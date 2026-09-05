@@ -10,6 +10,7 @@ an operational problem, not an arithmetic one.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from decimal import Decimal
 from enum import Enum
 
@@ -17,6 +18,7 @@ from ..errors import DataError
 from ..model.quality import Quality
 from ..series.frame import IntervalSeries
 from ..series.gaps import Gap, find_gaps
+from ..timeutil import UTC_ZONE, TimeZoneSpec, minutes_of_day
 from ..units import to_decimal
 
 __all__ = [
@@ -58,13 +60,20 @@ class EstimationMethod(Enum):
 
 @dataclass(frozen=True, slots=True)
 class EstimationPolicy:
-    """What may be estimated, how, and how far."""
+    """What may be estimated, how, and how far.
+
+    ``zone`` is where "the same time of day" is read.  Consumption follows
+    the local clock, so across a daylight transition the same time
+    yesterday is 23 or 25 hours back, not 24, and a profile slot is a local
+    time of day.  The default is UTC, in which every day is 24 hours.
+    """
 
     method: EstimationMethod = EstimationMethod.LINEAR
     max_gap_intervals: int = 96
     fallback: EstimationMethod = EstimationMethod.PREVIOUS_DAY
     #: Whether a gap at the very start or end of a series may be filled.
     allow_edges: bool = False
+    zone: TimeZoneSpec = UTC_ZONE
 
     def __post_init__(self) -> None:
         if self.max_gap_intervals < 0:
@@ -143,54 +152,74 @@ def _linear_fill(values: list[Decimal], qualities: list[Quality], gap: Gap) -> l
     return [before + (after - before) * Decimal(step) / steps for step in range(1, gap.length + 1)]
 
 
+def _start_of(series: IntervalSeries, index: int) -> datetime:
+    return series.start + series.resolution * index
+
+
+def _same_time_yesterday(instant: datetime, zone: TimeZoneSpec) -> datetime | None:
+    """The instant the local clock read the same time one day earlier.
+
+    ``None`` when that wall time did not exist, which is the hour a spring
+    transition skipped: there is no same time yesterday to copy.
+    """
+
+    wall = zone.to_wall(instant) - timedelta(days=1)
+    try:
+        return zone.from_wall(wall)
+    except DataError:
+        return None
+
+
 def _previous_day_fill(
     values: list[Decimal],
     qualities: list[Quality],
     gap: Gap,
-    intervals_per_day: int,
+    series: IntervalSeries,
+    zone: TimeZoneSpec,
 ) -> list[Decimal] | None:
     filled: list[Decimal] = []
     for index in range(gap.start_index, gap.end_index):
-        source = index - intervals_per_day
-        if source < 0 or not qualities[source].billable:
+        source = _same_time_yesterday(_start_of(series, index), zone)
+        if source is None or not series.covers(source):
             return None
-        filled.append(values[source])
+        position = series.index_of(source)
+        if not qualities[position].billable:
+            return None
+        filled.append(values[position])
     return filled
+
+
+def _local_slot(instant: datetime, zone: TimeZoneSpec, resolution_minutes: int) -> int:
+    return minutes_of_day(zone.to_wall(instant)) // resolution_minutes
 
 
 def _profile_fill(
     gap: Gap,
     series: IntervalSeries,
     history: IntervalSeries,
-    intervals_per_day: int,
+    zone: TimeZoneSpec,
 ) -> list[Decimal] | None:
-    """Average the same time of day across every whole day of ``history``."""
+    """Average the same local time of day across ``history``.
+
+    Slots are local wall-clock times, so an interval at 18:00 is filled from
+    the 18:00 intervals of the history whichever side of a daylight
+    transition they fall on.
+    """
 
     if history.resolution_minutes != series.resolution_minutes:
         raise DataError("history resolution does not match the series")
-    days = history.count // intervals_per_day
-    if days < 1:
-        return None
+    resolution = series.resolution_minutes
+    samples: dict[int, list[Decimal]] = {}
+    for interval in history.intervals():
+        if interval.is_billable:
+            samples.setdefault(_local_slot(interval.start, zone, resolution), []).append(interval.value)
     filled: list[Decimal] = []
     for index in range(gap.start_index, gap.end_index):
-        slot = (index + _offset_slots(series, history, intervals_per_day)) % intervals_per_day
-        samples = [
-            history.values[day * intervals_per_day + slot]
-            for day in range(days)
-            if history.qualities[day * intervals_per_day + slot].billable
-        ]
-        if not samples:
+        found = samples.get(_local_slot(_start_of(series, index), zone, resolution))
+        if not found:
             return None
-        filled.append(sum(samples, Decimal(0)) / Decimal(len(samples)))
+        filled.append(sum(found, Decimal(0)) / Decimal(len(found)))
     return filled
-
-
-def _offset_slots(series: IntervalSeries, history: IntervalSeries, intervals_per_day: int) -> int:
-    """How far the series start is from the history start, in slots."""
-
-    delta = series.start - history.start
-    slots = int(delta.total_seconds() // (series.resolution_minutes * 60))
-    return slots % intervals_per_day
 
 
 def estimate(
@@ -206,7 +235,6 @@ def estimate(
 
     values = list(series.values)
     qualities = list(series.qualities)
-    intervals_per_day = 1440 // series.resolution_minutes
     filled: list[FilledGap] = []
     skipped: list[Gap] = []
 
@@ -219,7 +247,7 @@ def estimate(
                 continue
             if method is EstimationMethod.PROFILE and history is None:
                 continue
-            replacement = _apply_method(method, values, qualities, gap, series, history, intervals_per_day)
+            replacement = _apply_method(method, values, qualities, gap, series, history, settings.zone)
             if replacement is None:
                 continue
             for offset, value in enumerate(replacement):
@@ -240,16 +268,16 @@ def _apply_method(
     gap: Gap,
     series: IntervalSeries,
     history: IntervalSeries | None,
-    intervals_per_day: int,
+    zone: TimeZoneSpec,
 ) -> list[Decimal] | None:
     if method is EstimationMethod.ZERO:
         return [Decimal(0)] * gap.length
     if method is EstimationMethod.LINEAR:
         return _linear_fill(values, qualities, gap)
     if method is EstimationMethod.PREVIOUS_DAY:
-        return _previous_day_fill(values, qualities, gap, intervals_per_day)
+        return _previous_day_fill(values, qualities, gap, series, zone)
     if method is EstimationMethod.PROFILE and history is not None:
-        return _profile_fill(gap, series, history, intervals_per_day)
+        return _profile_fill(gap, series, history, zone)
     return None
 
 

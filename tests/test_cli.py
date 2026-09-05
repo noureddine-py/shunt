@@ -190,6 +190,12 @@ class TestContext:
         assert context.config.resolution_minutes == 60
         assert "sites" in context.describe()
 
+    def test_billing_and_the_vee_command_estimate_in_the_configured_zone(self):
+        context = build_context(str(SAMPLE_DIR), zone="NA_EASTERN")
+        key = context.reference.meters.require("M-1001").channels[0].key
+        assert context.billing_options().vee.estimation.zone.name == "NA_EASTERN"
+        assert context.vee_settings(key).estimation == context.billing_options().vee.estimation
+
     def test_site_series_sums_the_import_channels(self):
         context = build_context(str(SAMPLE_DIR))
         built = context.site_series("S-3001", date(2026, 1, 1), date(2026, 1, 3))
