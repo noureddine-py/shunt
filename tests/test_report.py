@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from conftest import channel_key, series
+from conftest import channel_key, instant, series
 
 from shunt.billing.invoice import InvoiceBuilder
 from shunt.billing.period import BillingPeriod
@@ -33,6 +33,7 @@ from shunt.series.quality import summarise
 from shunt.settlement.statement import build_statement
 from shunt.tariff.components import RatedCharge
 from shunt.units import Quantity
+from shunt.vee.edits import Edit
 from shunt.vee.pipeline import run_vee
 
 PERIOD = BillingPeriod(date(2026, 1, 1), date(2026, 2, 1))
@@ -150,6 +151,15 @@ class TestQualityReport:
         built = series([1, 0, 3], key=key).replace_at(1, 0, Quality.MISSING)
         text = render_vee(run_vee(built), str(key))
         assert "validation" in text and "estimation" in text and "after" in text
+
+    def test_vee_report_lists_edits_with_what_they_replaced(self):
+        key = channel_key()
+        built = series([1, 2, 3], key=key)
+        edits = [Edit(key, instant(hour=1), 9, "meter fault", "ops"), Edit(key, instant(hour=7), 1)]
+        text = render_vee(run_vee(built, edits=edits), str(key))
+        assert "edits" in text and "2 actual" in text and "9 edited" in text and "meter fault" in text
+        assert "rejected" in text and "outside the series" in text
+        assert "edits" not in render_vee(run_vee(built), str(key))
 
     def test_coverage_summary_and_worst_channels(self):
         good = series([1, 2, 3])
