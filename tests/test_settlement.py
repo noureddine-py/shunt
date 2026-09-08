@@ -102,6 +102,34 @@ class TestAllocation:
         assert not result.is_balanced
         assert result.unallocated.value == Decimal(10)
 
+    @pytest.mark.parametrize("basis", list(AllocationBasis))
+    @pytest.mark.parametrize("residual", ["100", "-100", "0.001", "-7777.777777"])
+    def test_shares_add_back_to_the_residual_exactly_on_every_basis(self, basis, residual):
+        metered = {"S-1": Quantity("1"), "S-2": Quantity("1"), "S-3": Quantity("1"), "S-4": Quantity("5")}
+        result = allocate_residual(Quantity(residual), metered, basis, profiled=["S-1", "S-2", "S-3"])
+        assert result.is_balanced
+        assert sum((share.allocated.value for share in result.shares), Decimal(0)) == Decimal(residual)
+
+    def test_the_rounding_difference_never_lands_on_an_exempt_site(self):
+        metered = {"P-1": Quantity("1"), "P-2": Quantity("1"), "P-3": Quantity("1"), "M-1": Quantity("5")}
+        result = allocate_residual(
+            Quantity("100"), metered, AllocationBasis.PROFILED_ONLY, profiled=["P-1", "P-2", "P-3"]
+        )
+        assert result.share_for("M-1").allocated.value == 0
+        idle_last = {"S-1": Quantity("1"), "S-2": Quantity("2"), "S-3": Quantity("0")}
+        consumption = allocate_residual(Quantity("100"), idle_last)
+        assert consumption.share_for("S-3").allocated.value == 0
+
+    def test_a_net_exporter_carries_no_share_of_the_residual(self):
+        metered = {"S-1": Quantity("100"), "S-2": Quantity("-90")}
+        result = allocate_residual(Quantity("10"), metered)
+        assert result.share_for("S-1").allocated.value == Decimal(10)
+        assert result.share_for("S-2").allocated.value == 0
+
+    def test_two_spellings_of_one_site_are_refused(self):
+        with pytest.raises(SettlementError):
+            allocate_residual(Quantity("10"), {"S-1": Quantity("1"), "s-1 ": Quantity("2")})
+
     def test_allocation_needs_sites(self):
         with pytest.raises(SettlementError):
             allocate_residual(Quantity("10"), {})
