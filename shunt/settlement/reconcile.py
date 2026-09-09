@@ -35,14 +35,27 @@ class ReconciliationResult:
         return self.delivered - (self.accounted + self.losses)
 
     @property
-    def residual_share(self) -> Decimal:
+    def residual_share(self) -> Decimal | None:
+        """The residual as a fraction of what was delivered.
+
+        ``None`` when nothing was delivered but something is left over: that
+        is not a small residual, it is one with no denominator, and calling it
+        zero is how a feeder whose supply-point meter read nothing passed as
+        perfectly reconciled.
+        """
+
         if self.delivered.is_zero:
-            return Decimal(0)
+            return Decimal(0) if self.residual.is_zero else None
         return self.residual.value / self.delivered.value
 
     @property
     def within_tolerance(self) -> bool:
-        return abs(self.residual_share) <= self.tolerance
+        share = self.residual_share
+        return share is not None and abs(share) <= self.tolerance
+
+    def describe_share(self) -> str:
+        share = self.residual_share
+        return "undefined, nothing delivered" if share is None else f"{share:.4%}"
 
     @property
     def is_shortfall(self) -> bool:
@@ -54,7 +67,7 @@ class ReconciliationResult:
         verdict = "within tolerance" if self.within_tolerance else "OUT OF TOLERANCE"
         return (
             f"delivered {self.delivered.format()}, accounted {self.accounted.format()}, "
-            f"residual {self.residual.format()} ({self.residual_share:.4%}) — {verdict}"
+            f"residual {self.residual.format()} ({self.describe_share()}) — {verdict}"
         )
 
 
@@ -84,6 +97,12 @@ def reconcile(
     limit = to_decimal(tolerance)
     if limit < 0:
         raise SettlementError("tolerance must not be negative", value=str(limit))
+    if delivered.is_negative:
+        raise SettlementError(
+            "delivered energy must not be negative",
+            value=str(delivered.value),
+            hint="a supply-point meter reading backwards is usually wired or scaled wrongly",
+        )
     accounted = Quantity.zero(delivered.unit)
     for quantity in site_totals.values():
         accounted = accounted + quantity
