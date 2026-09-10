@@ -20,9 +20,17 @@ interval of a day, per class of customer and kind of day. The site's period
 consumption is spread over the period using the shape.
 
 Shapes are held normalised, so scaling by a period total gives energy
-directly, and the last interval of a shaped series absorbs the rounding — a
-shaped series always sums to exactly the total it was given, or settlement
-does not balance.
+directly, and the last interval of a shaped series that the shape gives any
+weight absorbs the rounding — a shaped series always sums to exactly the total
+it was given, or settlement does not balance, and a slot the shape leaves
+empty stays empty.
+
+A shape is a day of local wall-clock slots, and a shaped series follows the
+local clock: each interval takes the slot for the local time it starts at. The
+23-hour spring day skips the slots of the hour that never happened, the
+25-hour autumn day uses the repeated hour's slots twice, and the series ends
+exactly where the last local day ends. A shaped series must start at a local
+midnight.
 
 Every shaped value is marked `ESTIMATED`. A profiled series is a model of a
 site's consumption, not a measurement of it.

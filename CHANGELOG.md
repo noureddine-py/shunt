@@ -74,6 +74,11 @@ tagged when a layer of the engine becomes usable on its own.
   is out of tolerance, with an undefined residual share. The share used to be
   reported as 0%, so such a statement was publishable. A negative delivered
   figure is refused.
+* Profiled series follow the local clock across daylight transitions. They
+  laid a fixed 24 hours of slots per day end to end, so after a transition
+  every interval was an hour off and a month's series ran an hour past (or
+  short of) the month. Rounding is absorbed by the last interval the shape
+  weights, and a shaped series must start at a local midnight.
 
 ## 0.6.0
 
