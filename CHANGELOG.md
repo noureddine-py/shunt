@@ -79,6 +79,12 @@ tagged when a layer of the engine becomes usable on its own.
   every interval was an hour off and a month's series ran an hour past (or
   short of) the month. Rounding is absorbed by the last interval the shape
   weights, and a shaped series must start at a local midnight.
+* Settlement statements record data gaps (sites whose energy is not fully
+  known) and are not publishable while they have any. `settle` treated
+  missing intervals as zero consumption and skipped sites with no interval
+  data without a word, so a month with half its data missing could reconcile
+  inside tolerance and be published. It now takes each site over the days it
+  was connected and lists every gap.
 
 ## 0.6.0
 

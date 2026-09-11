@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from argparse import Namespace
+from datetime import date
 from decimal import Decimal
 
 from ..analysis.anomaly import find_anomalies
@@ -10,6 +11,7 @@ from ..analysis.benchmark import metrics_for, rank_sites
 from ..analysis.loadshape import average_shape
 from ..core.identity import normalise_id
 from ..errors import CliError
+from ..model.site import Site
 from ..report.settlement import render_statement
 from ..report.table import Column, Table, key_values
 from ..settlement.statement import build_statement
@@ -20,7 +22,14 @@ __all__ = ["settle", "shape", "anomalies", "benchmark"]
 
 
 def settle(context: CliContext, args: Namespace) -> int:
-    """Reconcile one feeder against the sites connected to it."""
+    """Reconcile one feeder against the sites connected to it.
+
+    A site's energy is taken over the days it was connected.  A site whose
+    series still has missing or suspect intervals after VEE, or that has no
+    interval data at all, is listed as a data gap: its figure understates
+    what it drew, the residual overstates what is unaccounted for, and the
+    statement is not publishable until the data is complete.
+    """
 
     start, end = resolve_period(args.from_date, args.to_date, args.month)
     feeder_id = normalise_id(args.feeder, "feeder id")
@@ -30,13 +39,21 @@ def settle(context: CliContext, args: Namespace) -> int:
 
     totals: dict[str, Quantity] = {}
     factors: dict[str, Decimal] = {}
+    gaps: list[tuple[str, str]] = []
     for site in sites:
+        window = _connected_window(site, start, end)
+        if window is None:
+            continue
         try:
-            series = context.site_series(site.site_id, start, end)
+            series = context.site_series(site.site_id, *window)
         except CliError:
+            gaps.append((site.site_id, "no interval data; not accounted for"))
             continue
         totals[site.site_id] = series.billable_total()
         factors[site.site_id] = context.reference.network.loss_factor_for(site.feeder_id or None, site.voltage)
+        unusable = sum(1 for quality in series.qualities if not quality.billable)
+        if unusable:
+            gaps.append((site.site_id, f"{unusable} of {series.count} intervals missing or suspect"))
     if not totals:
         raise CliError("no site behind this feeder has interval data", feeder_id=feeder_id)
 
@@ -48,9 +65,18 @@ def settle(context: CliContext, args: Namespace) -> int:
         site_totals=totals,
         loss_factors=factors,
         tolerance=args.tolerance,
+        data_gaps=gaps,
     )
     context.emit(render_statement(statement))
     return 0 if statement.is_publishable else 1
+
+
+def _connected_window(site: Site, start: date, end: date) -> tuple[date, date] | None:
+    """The part of ``[start, end)`` the site was connected for, if any."""
+
+    lower = max(start, site.connected_on) if site.connected_on else start
+    upper = min(end, site.disconnected_on) if site.disconnected_on else end
+    return (lower, upper) if lower < upper else None
 
 
 def shape(context: CliContext, args: Namespace) -> int:

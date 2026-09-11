@@ -222,6 +222,16 @@ class TestStatement:
         assert statement.settled_for("S-1").value == Decimal("602.4")
         assert total_settled(statement).value == Decimal(1004)
 
+    def test_a_statement_with_a_data_gap_is_not_publishable_however_small_the_residual(self):
+        gaps = [("s-2", "12 of 744 intervals missing or suspect")]
+        statement = build_statement(
+            "F-1", date(2026, 1, 1), date(2026, 2, 1), Quantity("1004"), TOTALS, data_gaps=gaps
+        )
+        assert statement.reconciliation.within_tolerance
+        assert not statement.is_complete and not statement.is_publishable
+        assert statement.data_gaps == (("S-2", "12 of 744 intervals missing or suspect"),)
+        assert statement.superseded_by("rerun").data_gaps == statement.data_gaps
+
     def test_a_statement_for_a_feeder_that_delivered_nothing_is_not_publishable(self):
         statement = build_statement("F-1", date(2026, 1, 1), date(2026, 2, 1), Quantity("0"), TOTALS)
         assert not statement.is_publishable

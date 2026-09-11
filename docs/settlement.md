@@ -53,6 +53,14 @@ was delivered but customers were metered, the share is undefined
 meter that read zero is a fault, not a perfect reconciliation. A negative
 delivered figure is refused outright.
 
+A reconciliation is only as good as the customer figures in it. A site whose
+series still has missing or suspect intervals after VEE, or that has no
+interval data at all, is a **data gap**: its figure understates what it drew,
+so the residual overstates what is unaccounted for, and spreading that
+residual would bill the other sites for the missing data. A statement records
+its gaps (`SettlementStatement.data_gaps`, each a site and a reason) and is not
+publishable while it has any, however small the residual looks.
+
 ## Allocation
 
 The residual has to go somewhere. Which sites carry it is a policy:
@@ -86,4 +94,6 @@ python -m shunt --data examples/sample_utility \
     settle F-01 --delivered 1600 --from 2026-01-01 --to 2026-01-16
 ```
 
-exits non-zero when the statement is not publishable.
+takes each site's energy over the days it was connected, lists the sites with
+incomplete data under "incomplete data", and exits non-zero when the statement
+is not publishable.

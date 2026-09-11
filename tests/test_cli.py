@@ -154,6 +154,22 @@ class TestCommands:
         assert code == 1
         assert "Publishable: no" in text and "undefined" in text
 
+    def test_settle_will_not_publish_over_days_with_no_data(self):
+        # The sample has data for 1-15 January only; the residual over the
+        # month is inside tolerance, but half of every site's month is missing.
+        code, text = invoke(
+            "settle", "F-01", "--delivered", "1593", "--from", "2026-01-01", "--to", "2026-01-31"
+        )
+        assert code == 1
+        assert "incomplete data" in text and "360 of 720 intervals missing" in text
+
+    def test_settle_names_a_site_it_could_not_account_for(self):
+        code, text = invoke(
+            "settle", "F-02", "--delivered", "21000", "--from", "2026-01-01", "--to", "2026-01-16"
+        )
+        assert code == 1
+        assert "S-4001" in text and "no interval data" in text
+
     def test_settle_rejects_an_unknown_feeder(self):
         code, text = invoke("settle", "F-99", "--delivered", "10", "--month", "2026-01")
         assert code == 2 and "no sites" in text
