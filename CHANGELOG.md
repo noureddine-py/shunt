@@ -85,6 +85,10 @@ tagged when a layer of the engine becomes usable on its own.
   data without a word, so a month with half its data missing could reconcile
   inside tolerance and be published. It now takes each site over the days it
   was connected and lists every gap.
+* Anomaly detection compares whole local days only, per 24 hours. Days only
+  partly inside the series were scored on their partial totals, and the 23-
+  and 25-hour days on theirs, so a flat load flagged the first day of any
+  series not aligned to local midnight, and both transition days, every year.
 
 ## 0.6.0
 

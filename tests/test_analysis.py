@@ -1,6 +1,6 @@
 """Load shapes, anomalies, benchmarks and coincidence."""
 
-from datetime import date
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -108,6 +108,37 @@ class TestAnomaly:
         built = built.replace_at(24 * 4 + 5, 99)
         report = find_anomalies(built, utc_zone)
         assert report.count == 1 and report.deviation == Decimal(0)
+
+    @staticmethod
+    def _three_shift_load(zone, first, last, start=None):
+        """A flat load with a little hourly ripple, from local ``first`` to ``last``."""
+
+        begin = start or zone.day_start(first)
+        hours = int((zone.day_start(last) - begin).total_seconds() // 3600)
+        return series([Decimal("3.2") + Decimal(hour % 7) / 100 for hour in range(hours)], start=begin)
+
+    @pytest.mark.parametrize("first", [date(2026, 3, 1), date(2026, 10, 25)])
+    def test_the_daylight_transition_days_are_compared_per_24_hours(self, eastern_zone, first):
+        built = self._three_shift_load(eastern_zone, first, first + timedelta(days=14))
+        report = find_anomalies(built, eastern_zone)
+        assert report.is_clean and report.day_count == 14
+
+    def test_days_only_partly_inside_the_series_are_not_examined(self, eastern_zone):
+        # Midnight UTC is 19:00 the evening before in New York, so the first
+        # local day of this series is five hours long.
+        built = self._three_shift_load(eastern_zone, None, date(2026, 1, 15), start=instant(2026, 1, 1))
+        report = find_anomalies(built, eastern_zone)
+        assert report.is_clean
+        assert report.day_count == 14
+
+    def test_an_anomaly_reports_the_days_actual_total(self, eastern_zone):
+        built = self._three_shift_load(eastern_zone, date(2026, 3, 1), date(2026, 3, 15))
+        spring = built.index_of(eastern_zone.from_wall(datetime(2026, 3, 8, 12)))
+        report = find_anomalies(built.replace_at(spring, 40), eastern_zone)
+        assert [item.day for item in report.anomalies] == [date(2026, 3, 8)]
+        assert report.anomalies[0].value == built.replace_at(spring, 40).slice_between(
+            eastern_zone.day_start(date(2026, 3, 8)), eastern_zone.day_start(date(2026, 3, 9))
+        ).total().value
 
     def test_days_with_gaps_are_not_examined(self, utc_zone):
         built = shaped_days(10).replace_at(0, 0, Quality.MISSING)
