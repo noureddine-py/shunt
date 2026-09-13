@@ -89,8 +89,11 @@ class AnomalyReport:
         return f"{self.count} of {self.day_count} days flagged (median {self.centre})"
 
 
-#: The score given when the deviation is zero and any difference is decisive.
-_CERTAIN = Decimal("999")
+#: Scales the median absolute deviation to a standard deviation.
+_MAD_SCALE = Decimal("0.6745")
+#: Scales the mean absolute deviation to a standard deviation, for when the
+#: median absolute deviation is zero (Iglewicz and Hoaglin's modified z-score).
+_MEAN_DEVIATION_SCALE = Decimal("1.253314")
 
 
 _HOURS_PER_DAY = Decimal(24)
@@ -131,6 +134,13 @@ def find_anomalies(
     number of standard deviations for well-behaved data.  Days are compared
     by consumption per 24 hours (see :func:`_comparable_days`); an anomaly
     reports the day's actual total.
+
+    The MAD is zero whenever at least half the days sit exactly on the
+    median: a vacant property reading zero, or a flat contract load.  The
+    score then falls back to ``|x - median| / (1.253314 * mean absolute
+    deviation)``, which estimates the same standard deviation and keeps the
+    threshold meaningful.  Only when every day is identical is nothing
+    flagged, because nothing differs.
     """
 
     limit = to_decimal(threshold)
@@ -139,20 +149,17 @@ def find_anomalies(
         return AnomalyReport((), Decimal(0), Decimal(0), len(days), limit)
 
     centre, deviation = median_absolute_deviation([rate for _, _, rate in days])
-    if deviation == 0:
-        # Every day sits on the median, so any day that does not is an outlier
-        # by definition and the scaled score would divide by zero.
-        flagged = tuple(
-            Anomaly(day=day, value=total, score=_CERTAIN, direction="high" if rate > centre else "low")
-            for day, total, rate in days
-            if rate != centre
-        )
-        return AnomalyReport(flagged, centre, deviation, len(days), limit)
+    if deviation != 0:
+        factor, spread = _MAD_SCALE, deviation
+    else:
+        mean_deviation = sum((abs(rate - centre) for _, _, rate in days), Decimal(0)) / Decimal(len(days))
+        if mean_deviation == 0:
+            return AnomalyReport((), centre, deviation, len(days), limit)
+        factor, spread = Decimal(1), _MEAN_DEVIATION_SCALE * mean_deviation
 
-    scale = Decimal("0.6745")
     anomalies: list[Anomaly] = []
     for day, total, rate in days:
-        score = scale * abs(rate - centre) / deviation
+        score = factor * abs(rate - centre) / spread
         if score > limit:
             anomalies.append(
                 Anomaly(day=day, value=total, score=score, direction="high" if rate > centre else "low")

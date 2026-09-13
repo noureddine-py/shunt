@@ -103,11 +103,25 @@ class TestAnomaly:
     def test_too_few_days_reports_nothing(self, utc_zone):
         assert find_anomalies(daily_series(days=3), utc_zone).is_clean
 
-    def test_identical_days_make_any_difference_decisive(self, utc_zone):
+    def test_a_day_off_a_flat_median_still_stands_out(self, utc_zone):
         built = shaped_days(10)
         built = built.replace_at(24 * 4 + 5, 99)
         report = find_anomalies(built, utc_zone)
         assert report.count == 1 and report.deviation == Decimal(0)
+
+    def test_the_threshold_still_applies_when_the_mad_is_zero(self, utc_zone):
+        # Eight identical days and two that differ: the MAD is zero, but a
+        # step of 2 kWh is ordinary next to a step of 4 kWh.
+        built = shaped_days(10)
+        built = built.replace_at(24 * 8 + 2, 3).replace_at(24 * 9 + 2, 5)
+        report = find_anomalies(built, utc_zone)
+        assert report.deviation == 0
+        assert [item.day for item in report.anomalies] == [date(2026, 1, 10)]
+        assert report.anomalies[0].score == Decimal(4) / (Decimal("1.253314") * Decimal("0.6"))
+        assert find_anomalies(built, utc_zone, threshold="10").is_clean
+
+    def test_identical_days_have_nothing_to_flag(self, utc_zone):
+        assert find_anomalies(shaped_days(10), utc_zone).is_clean
 
     @staticmethod
     def _three_shift_load(zone, first, last, start=None):
