@@ -31,7 +31,7 @@ is the whole of January.
 | `settle FEEDER --delivered KWH` | reconcile a feeder, listing sites with incomplete data | 1 if not publishable |
 | `shape SITE` | the average day of a site | 1 if no whole days |
 | `anomalies SITE` | whole local days that do not look like the others, compared per 24 hours so the daylight-transition days are not flagged for their length | 0 |
-| `benchmark` | rank sites against others of their class | 0 |
+| `benchmark` | rank sites with usable data against others of their class; ties share a rank, and a site alone in its class has no percentile | 1 if no site has usable data |
 
 An error inside the engine is printed as one line and exits 2. Pass `-v` to
 re-raise it with a traceback.
