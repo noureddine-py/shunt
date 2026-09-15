@@ -47,10 +47,17 @@ def dispatch(context: CliContext, args) -> int:
     return handler(context, args)
 
 
-def run(argv: Sequence[str] | None = None, stream=None) -> int:
-    """Parse arguments, build the context and run one command."""
+def run(argv: Sequence[str] | None = None, stream=None, errors=None) -> int:
+    """Parse arguments, build the context and run one command.
+
+    Results go to ``stream`` and the one-line error to ``errors``.  From the
+    shell those are standard output and standard error, so a failing command
+    piped into another program leaves its output clean.  A caller that
+    passes only ``stream`` gets both on it, which is what a test wants.
+    """
 
     out = stream or sys.stdout
+    err = errors or (stream if stream is not None else sys.stderr)
     parser = build_parser()
     args = parser.parse_args(argv)
     if not args.command:
@@ -73,7 +80,7 @@ def run(argv: Sequence[str] | None = None, stream=None) -> int:
         )
         return dispatch(context, args)
     except ShuntError as exc:
-        out.write(f"error: {exc}\n")
+        err.write(f"error: {exc}\n")
         if args.verbose:
             raise
         return 2

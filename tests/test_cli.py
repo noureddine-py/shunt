@@ -65,6 +65,11 @@ class TestPeriodResolution:
         with pytest.raises(CliError):
             resolve_period(None, None, "2026-13")
 
+    @pytest.mark.parametrize("month", ["0000-01", "9999-12", "10000-01"])
+    def test_a_month_outside_the_calendar_is_a_cli_error(self, month):
+        with pytest.raises(CliError):
+            resolve_period(None, None, month)
+
     def test_a_backwards_range_is_rejected(self):
         with pytest.raises(CliError):
             resolve_period("2026-02-01", "2026-01-01", None)
@@ -208,6 +213,19 @@ class TestCommands:
     def test_benchmark_over_a_period_with_no_data_says_so(self):
         code, text = invoke("benchmark", "--month", "2026-03")
         assert code == 1 and "no site has usable interval data" in text
+
+    def test_an_impossible_month_is_one_line_on_the_error_stream(self):
+        out, err = io.StringIO(), io.StringIO()
+        code = run(["--data", str(SAMPLE_DIR), "bill", "--month", "0000-01"], out, err)
+        assert code == 2
+        assert out.getvalue() == ""
+        assert err.getvalue().startswith("error: month out of range") and "Traceback" not in err.getvalue()
+
+    def test_errors_and_results_go_to_separate_streams(self):
+        out, err = io.StringIO(), io.StringIO()
+        code = run(["--data", str(SAMPLE_DIR), "invoice", "AG-9999", "--month", "2026-01"], out, err)
+        assert code == 2
+        assert out.getvalue() == "" and "no such agreement" in err.getvalue()
 
     def test_a_missing_data_directory_is_an_error(self):
         stream = io.StringIO()
