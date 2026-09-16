@@ -100,6 +100,9 @@ tagged when a layer of the engine becomes usable on its own.
   output, and a `--month` outside the calendar (`0000-01`, `9999-12`) is a
   one-line error instead of a `ValueError` traceback. `run` takes an
   `errors` stream.
+* `anomalies` over a period with fewer than seven whole days of complete data
+  says that it could not judge them and exits 1. It reported "0 days, nothing
+  above 3.5 deviations" and exited 0, which reads as a clean result.
 
 ## 0.6.0
 

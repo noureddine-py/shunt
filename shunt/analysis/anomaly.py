@@ -59,13 +59,23 @@ class Anomaly:
 
 @dataclass(frozen=True, slots=True)
 class AnomalyReport:
-    """Every day examined, and the ones that were flagged."""
+    """Every day examined, and the ones that were flagged.
+
+    A report over fewer than ``minimum_days`` usable days flags nothing
+    because nothing could be judged, which is not the same as finding
+    nothing; :attr:`was_judged` tells the two apart.
+    """
 
     anomalies: tuple[Anomaly, ...]
     centre: Decimal
     deviation: Decimal
     day_count: int
     threshold: Decimal
+    minimum_days: int = 0
+
+    @property
+    def was_judged(self) -> bool:
+        return self.day_count >= self.minimum_days
 
     @property
     def count(self) -> int:
@@ -84,6 +94,11 @@ class AnomalyReport:
         return not self.anomalies
 
     def describe(self) -> str:
+        if not self.was_judged:
+            return (
+                f"{self.day_count} whole days of complete data; at least {self.minimum_days} "
+                "are needed to judge any of them"
+            )
         if self.is_clean:
             return f"{self.day_count} days, nothing above {self.threshold} deviations"
         return f"{self.count} of {self.day_count} days flagged (median {self.centre})"
@@ -146,7 +161,7 @@ def find_anomalies(
     limit = to_decimal(threshold)
     days = _comparable_days(series, zone)
     if len(days) < minimum_days:
-        return AnomalyReport((), Decimal(0), Decimal(0), len(days), limit)
+        return AnomalyReport((), Decimal(0), Decimal(0), len(days), limit, minimum_days)
 
     centre, deviation = median_absolute_deviation([rate for _, _, rate in days])
     if deviation != 0:
@@ -154,7 +169,7 @@ def find_anomalies(
     else:
         mean_deviation = sum((abs(rate - centre) for _, _, rate in days), Decimal(0)) / Decimal(len(days))
         if mean_deviation == 0:
-            return AnomalyReport((), centre, deviation, len(days), limit)
+            return AnomalyReport((), centre, deviation, len(days), limit, minimum_days)
         factor, spread = Decimal(1), _MEAN_DEVIATION_SCALE * mean_deviation
 
     anomalies: list[Anomaly] = []
@@ -164,4 +179,4 @@ def find_anomalies(
             anomalies.append(
                 Anomaly(day=day, value=total, score=score, direction="high" if rate > centre else "low")
             )
-    return AnomalyReport(tuple(anomalies), centre, deviation, len(days), limit)
+    return AnomalyReport(tuple(anomalies), centre, deviation, len(days), limit, minimum_days)
