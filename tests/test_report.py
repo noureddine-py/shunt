@@ -1,5 +1,6 @@
 """Text rendering."""
 
+import json
 from datetime import date
 from decimal import Decimal
 
@@ -19,6 +20,7 @@ from shunt.report.invoice import (
     render_invoice_list,
     render_invoice_summary,
 )
+from shunt.report.jsondoc import error_document, invoice_document, render_json, statement_document
 from shunt.report.quality import (
     render_coverage_summary,
     render_diagnostics,
@@ -208,3 +210,47 @@ class TestSettlementReport:
         )
         assert render_statement_summary(bad).startswith("!")
         assert render_statement_summary(self._statement()).startswith(" ")
+
+
+class TestJsonDocuments:
+    def test_keys_are_sorted_and_figures_are_plain_strings(self):
+        text = render_json({"b": Decimal("1E-26"), "a": [Decimal("1E+3"), 2, None, True]})
+        assert text.index('"a"') < text.index('"b"')
+        assert json.loads(text) == {"a": ["1000", 2, None, True], "b": "0.00000000000000000000000001"}
+
+    def test_a_float_is_refused(self):
+        with pytest.raises(ShuntError):
+            render_json({"rate": 0.1})
+
+    def test_an_unknown_value_is_refused_rather_than_guessed(self):
+        with pytest.raises(ShuntError):
+            render_json({"thing": object()})
+
+    def test_an_error_document_keeps_context_json_cannot_hold_as_text(self):
+        error = ShuntError("could not rate", agreement_id="AG-1", key=channel_key(), demand=Decimal("1.5"))
+        document = json.loads(render_json(error_document(error)))
+        assert document["error"] == "ShuntError" and document["message"] == "could not rate"
+        assert document["context"] == {"agreement_id": "AG-1", "demand": "1.5", "key": "M-1:1"}
+
+    def test_an_invoice_document_carries_its_lines_and_totals(self):
+        built = invoice()
+        document = json.loads(render_json(invoice_document(built)))
+        assert document["invoice_id"] == built.invoice_id
+        assert Decimal(document["total"]["amount"]) == built.total.amount
+        assert [line["sequence"] for line in document["lines"]] == [line.sequence for line in built.lines]
+        assert document["lines"][1]["rate"] == {"currency": "USD", "per": "kWh", "value": "0.125000"}
+
+    def test_a_statement_document_shares_add_back_to_the_residual(self):
+        statement = build_statement(
+            "F-1",
+            date(2026, 1, 1),
+            date(2026, 2, 1),
+            Quantity("1003"),
+            {"S-1": Quantity("1"), "S-2": Quantity("1"), "S-3": Quantity("998")},
+            data_gaps=[("S-3", "no interval data")],
+        )
+        document = json.loads(render_json(statement_document(statement)))
+        shares = document["allocation"]["shares"]
+        assert sum(Decimal(share["allocated"]["value"]) for share in shares) == statement.residual.value
+        assert document["data_gaps"] == [{"reason": "no interval data", "site_id": "S-3"}]
+        assert document["publishable"] is False

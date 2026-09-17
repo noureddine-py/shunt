@@ -10,8 +10,8 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable, Sequence
 
-from ..errors import ShuntError
-from .args import build_parser, describe_commands
+from ..errors import CliError, ShuntError
+from .args import COMMANDS, build_parser, describe_commands
 from .context import CliContext, build_context
 
 __all__ = ["main", "run", "dispatch"]
@@ -69,9 +69,16 @@ def run(argv: Sequence[str] | None = None, stream=None, errors=None) -> int:
         out.write(text + "\n")
 
     try:
+        if args.format == "json" and not args.spec.json:
+            raise CliError(
+                "this command has no JSON output",
+                command=args.command,
+                available=[spec.name for spec in COMMANDS if spec.json],
+            )
         context = build_context(
             data_dir=args.data,
             encoding=args.encoding,
+            output_format=args.format,
             zone=args.zone,
             currency=args.currency,
             resolution=args.resolution,

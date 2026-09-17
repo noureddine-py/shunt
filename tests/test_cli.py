@@ -1,7 +1,9 @@
 """The command line."""
 
 import io
+import json
 from datetime import date
+from decimal import Decimal
 
 import pytest
 from conftest import SAMPLE_DIR
@@ -231,6 +233,45 @@ class TestCommands:
         code = run(["--data", str(SAMPLE_DIR), "invoice", "AG-9999", "--month", "2026-01"], out, err)
         assert code == 2
         assert out.getvalue() == "" and "no such agreement" in err.getvalue()
+
+    def test_describe_can_write_json(self):
+        code, text = invoke("--format", "json", "describe")
+        document = json.loads(text)
+        assert code == 0
+        assert document["feed"]["sites"] == 5 and document["configuration"]["zone"] == "UTC"
+
+    def test_validate_writes_the_diagnostics_as_json(self):
+        code, text = invoke("--format", "json", "validate")
+        assert code == 0 and json.loads(text)["has_errors"] is False
+
+    def test_bill_json_totals_reconcile_with_its_invoices(self):
+        code, text = invoke("--format", "json", "bill", "--from", "2026-01-01", "--to", "2026-01-16")
+        document = json.loads(text)
+        assert code == 0 and len(document["invoices"]) == 5
+        total = sum(Decimal(item["total"]["amount"]) for item in document["invoices"])
+        assert total == Decimal(document["total"]["amount"])
+
+    def test_json_output_is_byte_for_byte_repeatable(self):
+        argv = ("--format", "json", "bill", "--from", "2026-01-01", "--to", "2026-01-16")
+        assert invoke(*argv)[1] == invoke(*argv)[1]
+
+    def test_invoice_and_settle_write_json(self):
+        code, text = invoke(
+            "--format", "json", "invoice", "AG-3001", "--from", "2026-01-01", "--to", "2026-01-16"
+        )
+        assert code == 0 and json.loads(text)["tariff_code"] == "IND-TOU"
+        code, text = invoke(
+            "--format", "json", "settle", "F-01", "--delivered", "1593",
+            "--from", "2026-01-01", "--to", "2026-01-31",
+        )
+        document = json.loads(text)
+        assert code == 1 and document["publishable"] is False and len(document["data_gaps"]) == 3
+
+    def test_json_is_refused_for_a_command_without_it(self):
+        out, err = io.StringIO(), io.StringIO()
+        argv = ["--data", str(SAMPLE_DIR), "--format", "json", "shape", "S-1001", "--month", "2026-01"]
+        code = run(argv, out, err)
+        assert code == 2 and out.getvalue() == "" and "no JSON output" in err.getvalue()
 
     def test_a_missing_data_directory_is_an_error(self):
         stream = io.StringIO()

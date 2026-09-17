@@ -103,6 +103,9 @@ tagged when a layer of the engine becomes usable on its own.
 * `anomalies` over a period with fewer than seven whole days of complete data
   says that it could not judge them and exits 1. It reported "0 days, nothing
   above 3.5 deviations" and exited 0, which reads as a clean result.
+* `--format json` for `describe`, `validate`, `bill`, `invoice` and `settle`:
+  one document on standard output with sorted keys and every figure as a
+  plain-notation string, built by `shunt.report.jsondoc`.
 
 ## 0.6.0
 
