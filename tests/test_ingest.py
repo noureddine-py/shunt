@@ -10,7 +10,13 @@ from shunt.core.diagnostics import DiagnosticLog
 from shunt.core.identity import ChannelKey
 from shunt.errors import DataError, IngestError, TariffError
 from shunt.ingest.catalog import DirectorySource, MappingSource, load_feed, missing_files
-from shunt.ingest.commercial import parse_accounts, parse_agreements, parse_cycles, parse_network
+from shunt.ingest.commercial import (
+    parse_accounts,
+    parse_agreements,
+    parse_cycles,
+    parse_losses,
+    parse_network,
+)
 from shunt.ingest.parties import parse_channels, parse_meters, parse_sites
 from shunt.ingest.readings import (
     group_intervals,
@@ -29,7 +35,14 @@ from shunt.ingest.tariffs import (
     parse_holidays,
     parse_tariffs,
 )
-from shunt.model.enums import ChannelKind, CustomerClass, DayType, Direction, ReadType
+from shunt.model.enums import (
+    ChannelKind,
+    CustomerClass,
+    DayType,
+    Direction,
+    ReadType,
+    ServiceVoltage,
+)
 from shunt.model.quality import Quality
 
 
@@ -157,10 +170,23 @@ class TestCommercial:
         assert len(model.substations) == 1 and len(model.feeders) == 2
         assert model.loss_factor_for("F-2", None) == Decimal("1.04")
 
-    def test_a_feeder_without_a_loss_percent_has_no_losses(self):
+    def test_a_feeder_without_a_loss_percent_defers_to_the_voltage_table(self):
         model = parse_network("feeder_id,substation_id,loss_percent\nF-1,SUB,\nF-2,SUB,0\n")
-        assert model.feeders.require("F-1").loss_percent == Decimal(0)
-        assert isinstance(model.feeders.require("F-2").loss_percent, Decimal)
+        model.losses = parse_losses("voltage,loss_percent\nsecondary,6.5\nprimary,2\n")
+        assert model.feeders.require("F-1").loss_percent is None
+        assert model.loss_factor_for("F-1", ServiceVoltage.SECONDARY) == Decimal("1.065")
+        assert model.loss_factor_for("F-2", ServiceVoltage.SECONDARY) == Decimal(1)
+        assert model.loss_factor_for(None, ServiceVoltage.PRIMARY) == Decimal("1.02")
+        assert model.loss_factor_for(None, ServiceVoltage.TRANSMISSION) == Decimal(1)
+
+    def test_the_voltage_table_refuses_repeats_and_impossible_figures(self):
+        with pytest.raises(IngestError) as caught:
+            parse_losses("voltage,loss_percent\nlv,6\nsecondary,7\n")
+        assert caught.value.context["lines"] == [2, 3]
+        with pytest.raises(IngestError):
+            parse_losses("voltage,loss_percent\nprimary,140\n")
+        with pytest.raises(IngestError):
+            parse_losses("voltage,loss_percent\nwhispering,1\n")
 
 
 class TestTariffs:
@@ -431,6 +457,11 @@ class TestCatalogAndReference:
             meters=parse_meters("meter_id,site_id\nM-1,site 1\n"),
         )
         assert [meter.meter_id for meter in data.meters_for_site("SITE 1")] == ["M-1"]
+
+    def test_a_feed_can_carry_loss_factors_by_voltage(self):
+        feed = minimal_feed(losses="voltage,loss_percent\nsecondary,5\n")
+        assert feed.reference.network.loss_factor_for(None, ServiceVoltage.SECONDARY) == Decimal("1.05")
+        assert minimal_feed().reference.network.loss_factor_for(None, ServiceVoltage.SECONDARY) == 1
 
     def test_validation_fills_an_empty_log_it_is_given(self):
         data = build_reference(sites=parse_sites("site_id\nS-1\n"))

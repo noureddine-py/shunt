@@ -18,8 +18,9 @@ from typing import Protocol
 from ..core.diagnostics import DiagnosticLog
 from ..core.identity import ChannelKey
 from ..errors import IngestError, ShuntError
+from ..model.network import NetworkModel
 from ..model.reading import IntervalRecord, RegisterRead
-from .commercial import parse_accounts, parse_agreements, parse_cycles, parse_network
+from .commercial import parse_accounts, parse_agreements, parse_cycles, parse_losses, parse_network
 from .parties import parse_channels, parse_meters, parse_sites
 from .readings import group_intervals, group_reads, parse_intervals, parse_reads
 from .reference import ReferenceData, build_reference
@@ -176,7 +177,11 @@ def load_feed(source: FeedSource, validate: bool = True) -> Feed:
 
     network_text = source.read("network")
     with _reading("network"):
-        network = parse_network(network_text) if network_text else None
+        network = parse_network(network_text) if network_text else NetworkModel()
+    losses_text = source.read("losses")
+    if losses_text:
+        with _reading("losses"):
+            network.losses = parse_losses(losses_text)
 
     reference = build_reference(
         sites=sites,
@@ -212,7 +217,7 @@ def load_feed(source: FeedSource, validate: bool = True) -> Feed:
 def _reading(name: str) -> Iterator[None]:
     """Name the file in any error raised while it is parsed.
 
-    A line number on its own does not say much when a feed has twelve files:
+    A line number on its own does not say much when a feed has a dozen files:
     "not a number (line=40)" could be any of them.
     """
 

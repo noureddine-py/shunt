@@ -1,8 +1,8 @@
 # The feed format
 
-A feed is a directory of CSV files, one per table. Four are mandatory:
-`sites.csv`, `meters.csv`, `accounts.csv`, `agreements.csv` and `tariffs.csv`;
-the rest are optional and default to empty.
+A feed is a directory of CSV files, one per table. Six are mandatory:
+`sites.csv`, `meters.csv`, `channels.csv`, `accounts.csv`, `agreements.csv`
+and `tariffs.csv`; the rest are optional and default to empty.
 
 Files are UTF-8 unless the loader is told otherwise (`DirectorySource(root,
 encoding=...)`, or `--encoding` on the command line), and a leading byte-order
@@ -113,8 +113,16 @@ must be a finite number: `nan` or `inf`, which some export tools write for a
 reading they do not have, is refused with its line. Send the row with quality
 `missing` instead, or leave it out.
 
-## network.csv
+## network.csv, losses.csv
 
-Feeders and the substations they leave, with a `loss_percent` per feeder. A
-site's loss factor comes from its feeder when it has one and from the voltage
-table otherwise.
+`network.csv` lists feeders and the substations they leave, with a
+`loss_percent` per feeder. `losses.csv` is the voltage table: one row per
+service `voltage` (`secondary`, `primary`, `subtransmission`, `transmission`)
+with its `loss_percent`.
+
+A site's loss factor comes from its feeder when the feeder has a
+`loss_percent`, and from the voltage table otherwise: when the site has no
+feeder, when its feeder is not in `network.csv`, or when the feeder's
+`loss_percent` is blank. A blank figure means the feeder's losses have not been
+measured, which is not the same as `0`. A voltage the table does not list has
+no losses.

@@ -8,9 +8,9 @@ network delivered can be accounted for by the customers behind it.
 Energy metered at a customer's terminals is less than the energy bought on
 their behalf, because the wires in between lose some. `shunt.derive.losses`
 grosses metered energy up by a loss factor, taken from the site's feeder when
-it has one and from the voltage table otherwise. Billing uses the metered
-figure; settlement uses the grossed-up one. Keeping the two apart is the whole
-point of the module.
+the feeder has a measured loss figure and from the voltage table
+(`losses.csv`) otherwise. Billing uses the metered figure; settlement uses the
+grossed-up one. Keeping the two apart is the whole point of the module.
 
 ## Profiles
 

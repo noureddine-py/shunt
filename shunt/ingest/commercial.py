@@ -26,7 +26,7 @@ from .coerce import (
 )
 from .spec import spec_for
 
-__all__ = ["parse_cycles", "parse_accounts", "parse_agreements", "parse_network", "DEFAULT_CYCLE"]
+__all__ = ["parse_cycles", "parse_accounts", "parse_agreements", "parse_network", "parse_losses", "DEFAULT_CYCLE"]
 
 #: Used when an account names no cycle, so a minimal feed still bills.
 DEFAULT_CYCLE = BillingCycle("MONTHLY-1", CycleKind.MONTHLY, anchor_day=1)
@@ -172,10 +172,41 @@ def parse_network(text: str) -> NetworkModel:
                 substation_id=substation_id,
                 name=field_text(row, "name", ""),
                 nominal_voltage=field_enum(row, "nominal_voltage", ServiceVoltage.parse, ServiceVoltage.PRIMARY),
-                loss_percent=field_decimal(row, "loss_percent", Decimal(0)),
+                loss_percent=optional_decimal(row, "loss_percent"),
             )
             feeders.add(feeder.feeder_id, feeder)
     model = NetworkModel(substations, Registry("feeder"), LossFactors())
     for feeder in feeders:
         model.add_feeder(feeder)
     return model
+
+
+def parse_losses(text: str) -> LossFactors:
+    """Read ``losses.csv``: the loss percentage for each service voltage.
+
+    These are the figures a site settles at when its feeder has none of its
+    own, or when it is not on a feeder the network model knows.  A voltage
+    the file does not list has no losses.
+    """
+
+    spec = spec_for("losses")
+    _, rows = read_records(text, required=spec.required)
+    entries: list[tuple[ServiceVoltage, Decimal]] = []
+    for row in rows:
+        with located(row):
+            entries.append(
+                (
+                    field_enum(row, "voltage", ServiceVoltage.parse),
+                    field_decimal(row, "loss_percent"),
+                )
+            )
+    reject_duplicates([(voltage.label, row.line) for (voltage, _), row in zip(entries, rows)], "voltage")
+    for (voltage, percent), row in zip(entries, rows):
+        if not -100 < percent < 100:
+            raise IngestError(
+                "loss percent is out of range",
+                line=row.line,
+                voltage=voltage.label,
+                value=str(percent),
+            )
+    return LossFactors(tuple(entries))
