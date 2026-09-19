@@ -250,6 +250,56 @@ class TestEstimation:
             EstimationPolicy(max_gap_intervals=-1)
 
 
+class TestBoundaries:
+    def test_a_gap_exactly_at_the_limit_is_filled_and_one_longer_is_not(self):
+        policy = EstimationPolicy(max_gap_intervals=3, fallback=EstimationMethod.NONE)
+        filled = estimate(with_gap([1, 0, 0, 0, 5], [1, 2, 3]), policy)
+        assert filled.filled_intervals == 3 and filled.series.is_complete()
+        skipped = estimate(with_gap([1, 0, 0, 0, 0, 6], [1, 2, 3, 4]), policy)
+        assert skipped.filled == () and skipped.skipped_intervals == 4
+
+    def test_interpolation_cannot_reach_a_gap_at_either_end_even_when_edges_are_allowed(self):
+        policy = EstimationPolicy(allow_edges=True, fallback=EstimationMethod.NONE)
+        assert estimate(with_gap([0, 2, 3], [0]), policy).skipped_intervals == 1
+        assert estimate(with_gap([1, 2, 0], [2]), policy).skipped_intervals == 1
+
+    def test_a_flatline_running_to_the_end_of_the_series_is_found(self):
+        context = ValidationContext(flatline_length=3)
+        assert FlatlineRule().check(series([1, 5, 5, 5]), context).indices == (1, 2, 3)
+
+    def test_a_value_among_neighbours_that_average_zero_is_not_judged_a_spike(self):
+        # Any multiple of zero is zero, so every reading after an idle spell
+        # would be "a spike"; the rule declines to judge rather than flag them.
+        built = series([0] * 20 + [50] + [0] * 20)
+        assert not SpikeRule().check(built, ValidationContext()).triggered
+
+    def test_validation_never_improves_an_intervals_quality(self):
+        values = [1, 1, 1, 1, 0] * 3 + [40, 1, -3, 1, 0]
+        marks = [Quality.ACTUAL, Quality.EDITED, Quality.ESTIMATED, Quality.SUSPECT, Quality.MISSING] * 4
+        built = series(values).with_values(values, marks)
+        flagged = run_rules(built, ValidationContext(flatline_length=2, spike_multiple=Decimal(4))).series
+        assert all(after.rank >= before.rank for before, after in zip(built.qualities, flagged.qualities))
+
+    def test_estimation_leaves_every_usable_interval_as_it_was(self):
+        built = with_gap([1, 2, 3, 4, 5, 6], [1, 4]).replace_at(2, 9, Quality.EDITED)
+        result = estimate(built).series
+        for index, mark in enumerate(built.qualities):
+            if mark.billable:
+                assert (result.values[index], result.qualities[index]) == (built.values[index], mark)
+            else:
+                assert result.qualities[index] is Quality.ESTIMATED
+
+    @pytest.mark.parametrize(("day", "hours"), [(date(2026, 3, 8), 23), (date(2026, 11, 1), 25)])
+    def test_a_transition_day_is_validated_and_filled_interval_by_interval(self, eastern_zone, day, hours):
+        start = eastern_zone.day_start(day)
+        built = series([1.0 + (hour % 3) for hour in range(hours)], start=start)
+        built = built.replace_at(10, 0, Quality.MISSING).replace_at(11, 0, Quality.MISSING)
+        outcome = run_vee(built)
+        assert outcome.raw.count == hours and outcome.raw.end == eastern_zone.day_start(day + timedelta(days=1))
+        assert outcome.validation.outcome("vee.missing").indices == (10, 11)
+        assert outcome.is_billable and outcome.estimation.filled_intervals == 2
+
+
 class TestEdits:
     def test_an_edit_replaces_one_interval(self):
         key = channel_key()
