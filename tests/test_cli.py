@@ -129,6 +129,12 @@ class TestCommands:
         assert text.count("INV-") == 5
         assert "5 invoices" in text
 
+    def test_bill_says_which_invoices_rest_on_estimates(self):
+        _, text = invoke("bill", "--from", "2026-01-01", "--to", "2026-01-16")
+        estimated = [line.split()[0] for line in text.splitlines() if line.rstrip().endswith("estimated")]
+        assert estimated == ["INV-A-1002-20260101-002", "INV-A-4001-20260101-005"]
+        assert "5 invoices (2 not fully measured)" in text
+
     def test_bill_can_print_each_invoice_in_full(self):
         _, text = invoke("bill", "--detail", "--from", "2026-01-01", "--to", "2026-01-08")
         assert "Account" in text and "Due" in text

@@ -110,6 +110,9 @@ tagged when a layer of the engine becomes usable on its own.
   no way to give, and a feeder with a blank `loss_percent` now defers to it
   instead of settling at zero losses (`Feeder.loss_percent` is `None` until
   measured).
+* The billing run listing has a `data` column naming the worst quality behind
+  each invoice that was not billed on measured data, and its footer counts
+  them. A month billed entirely on missing data listed like any other.
 
 ## 0.6.0
 
