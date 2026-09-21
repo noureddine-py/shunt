@@ -154,7 +154,7 @@ def build_context(
     feed = load_feed(source)
     if writer is None:
         if stream is not None:
-            def writer(text: str = "") -> None:  # type: ignore[misc]
+            def writer(text: str = "") -> None:
                 stream.write(text + "\n")
         else:
             writer = print

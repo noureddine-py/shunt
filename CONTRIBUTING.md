@@ -8,7 +8,8 @@ python -m pytest -q
 
 There are no third-party runtime dependencies and there will not be any.
 Development tools are pinned in the `dev` extra: pytest, ruff for linting,
-mypy for type checking and coverage. `make lint` runs the linter.
+mypy for type checking and coverage. `make lint`, `make typecheck` and
+`make coverage` run what CI runs.
 
 ## House style
 
