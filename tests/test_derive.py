@@ -233,3 +233,20 @@ class TestSameDayReads:
         assert same_day.prorated_to(date(2026, 2, 1), date(2026, 3, 1)).is_zero
         whole, quality = consumption_between([same_day], date(2026, 1, 31), date(2026, 2, 1))
         assert (whole.value, quality) == (Decimal("10"), Quality.ACTUAL)
+
+
+class TestDoubtfulRollover:
+    def test_a_rollover_near_the_top_of_the_dial_is_trusted(self):
+        channel = Channel("1", "M-1", register_digits=5)
+        spans = spans_from_reads([read(date(2026, 1, 1), "99900"), read(date(2026, 2, 1), "150")], channel)
+        assert spans[0].quantity.value == Decimal("250")
+        assert spans[0].rolled_over and not spans[0].rollover_doubtful
+        assert spans[0].quality is Quality.ACTUAL
+
+    def test_a_small_drop_is_flagged_instead_of_billed_as_a_full_turn(self):
+        channel = Channel("1", "M-1", register_digits=5)
+        spans = spans_from_reads([read(date(2026, 1, 1), "9990"), read(date(2026, 2, 1), "9980")], channel)
+        assert spans[0].quantity.value == Decimal("99990")
+        assert spans[0].rollover_doubtful
+        assert spans[0].quality is Quality.SUSPECT
+        assert "doubtful rollover" in spans[0].describe()
