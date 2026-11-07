@@ -8,13 +8,14 @@ kind of billing bug to find months later.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from datetime import date, datetime
 from decimal import Decimal
 from typing import TypeVar
 
 from ..core.textio import Row
-from ..errors import DataError, IngestError
+from ..errors import DataError, IngestError, ShuntError
 from ..timeutil import parse_date, parse_instant
 from ..units import to_decimal
 
@@ -29,6 +30,8 @@ __all__ = [
     "optional_decimal",
     "optional_date",
     "optional_int",
+    "located",
+    "reject_duplicates",
 ]
 
 T = TypeVar("T")
@@ -39,6 +42,48 @@ _FALSE = {"0", "false", "f", "no", "n", "off"}
 
 def _fail(row: Row, column: str, message: str, value: str) -> IngestError:
     return IngestError(message, column=column, line=row.line, value=value)
+
+
+@contextmanager
+def located(row: Row) -> Iterator[None]:
+    """Attach the row's physical line to any error raised while building from it.
+
+    The model classes validate themselves on construction and know nothing
+    about files, so a site disconnected before it was connected is reported
+    with its id but not its line.  Building each record inside this block
+    gives the operator the line to open the file at.
+    """
+
+    try:
+        yield
+    except ShuntError as exc:
+        if "line" in exc.context:
+            raise
+        raise exc.with_context(line=row.line) from exc
+
+
+def reject_duplicates(entries: Sequence[tuple[str, int]], label: str) -> None:
+    """Refuse a file in which one identifier appears on more than one row.
+
+    ``entries`` pairs each identifier with the line it was read from, so the
+    error can name the lines of the repeats and not only the value.
+    """
+
+    first_seen: dict[str, int] = {}
+    repeats: dict[str, list[int]] = {}
+    for value, line in entries:
+        if value in first_seen:
+            repeats.setdefault(value, [first_seen[value]]).append(line)
+        else:
+            first_seen[value] = line
+    if repeats:
+        values = sorted(repeats)[:5]
+        raise IngestError(
+            "duplicate rows",
+            column=label,
+            values=values,
+            lines=[line for value in values for line in repeats[value]],
+        )
 
 
 def field_text(row: Row, column: str, default: str | None = None) -> str:
