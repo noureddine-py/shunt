@@ -6,7 +6,7 @@ network delivered can be accounted for by the customers behind it.
 ## Losses
 
 Energy metered at a customer's terminals is less than the energy bought on
-their behalf, because the wires in between lose some. `shunt.derive.losses`
+their behalf, because the wires in between lose some. `shunt.engine.derive.losses`
 grosses metered energy up by a loss factor, taken from the site's feeder when
 the feeder has a measured loss figure and from the voltage table
 (`losses.csv`) otherwise. Billing uses the metered figure; settlement uses the
@@ -37,7 +37,7 @@ site's consumption, not a measurement of it.
 
 ## Reconciliation
 
-`shunt.settlement.reconcile` compares three figures:
+`shunt.engine.settlement.reconcile` compares three figures:
 
 * **delivered** — what the network measured at the supply point;
 * **accounted** — the sum of the customers' metered energy;
@@ -97,3 +97,21 @@ python -m shunt --data examples/sample_utility \
 takes each site's energy over the days it was connected, lists the sites with
 incomplete data under "incomplete data", and exits non-zero when the statement
 is not publishable.
+
+The command is a thin wrapper over `shunt.settle_feeder`, which a program can
+call directly:
+
+```python
+from datetime import date
+
+from shunt import DirectorySource, Quantity, SettlementOptions, load_feed, settle_feeder
+
+feed = load_feed(DirectorySource("examples/sample_utility"))
+statement = settle_feeder(
+    feed, "F-01", date(2026, 1, 1), date(2026, 1, 16), Quantity("1600"),
+    SettlementOptions(tolerance="0.01"),
+)
+if not statement.is_publishable:
+    for site_id, reason in statement.data_gaps:
+        print(site_id, reason)
+```

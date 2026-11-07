@@ -7,7 +7,7 @@ components in force for a span of days. Versions may not overlap, and only the
 last may be open-ended.
 
 Rating a billing period starts by cutting it into **rate spans**, one per
-version in force, using `shunt.tariff.schedule.spans_for_agreement`. Each span
+version in force, using `shunt.engine.tariff.schedule.spans_for_agreement`. Each span
 is rated on its own days and its own determinants; the results are merged, and
 only the *last* version's minimum charge governs — a customer is not charged
 two monthly minimums because their tariff changed on the 15th.

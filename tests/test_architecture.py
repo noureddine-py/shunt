@@ -12,6 +12,7 @@ decision someone makes in review, not something that happens.
 from __future__ import annotations
 
 import ast
+import re
 import sys
 from pathlib import Path
 
@@ -161,6 +162,23 @@ def test_every_declared_dependency_is_needed() -> None:
             if not (used[unit] & ({edge} | reachable(edge))) - others:
                 unneeded.setdefault(unit, []).append(edge)
     assert not unneeded
+
+
+def test_the_architecture_document_draws_the_declared_graph() -> None:
+    doc = Path(__file__).resolve().parent.parent / "docs" / "architecture.md"
+    block = doc.read_text(encoding="utf-8").split("```mermaid", 1)[1].split("```", 1)[0]
+    labels: dict[str, str] = {}
+
+    def node(token: str) -> str:
+        labelled = re.fullmatch(r"(\w+)\[([\w.]+)\]", token)
+        if labelled:
+            labels[labelled.group(1)] = labelled.group(2)
+            return labelled.group(2)
+        return labels.get(token, token)
+
+    drawn = {(node(a), node(b)) for a, b in re.findall(r"^\s*(\S+)\s*-->\s*(\S+)\s*$", block, re.M)}
+    declared = {(unit, edge) for unit, edges in DEPENDS_ON.items() for edge in edges}
+    assert drawn == declared, f"missing from the doc: {declared - drawn}; not declared: {drawn - declared}"
 
 
 def test_the_checker_catches_an_import_the_graph_does_not_allow(
