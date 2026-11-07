@@ -157,6 +157,21 @@ class TestReconciliation:
         result = reconcile(Quantity("900"), TOTALS)
         assert result.is_shortfall
 
+    def test_nothing_delivered_against_metered_sites_is_not_reconciled(self):
+        result = reconcile(Quantity("0"), TOTALS)
+        assert result.residual.value == Decimal(-1000)
+        assert result.residual_share is None
+        assert not result.within_tolerance
+        assert "undefined" in result.describe()
+
+    def test_nothing_delivered_and_nothing_metered_reconciles(self):
+        result = reconcile(Quantity("0"), {"S-1": Quantity("0")})
+        assert result.residual_share == 0 and result.within_tolerance
+
+    def test_a_negative_delivered_figure_is_refused(self):
+        with pytest.raises(SettlementError):
+            reconcile(Quantity("-1000"), TOTALS)
+
     def test_loss_factors_must_be_positive(self):
         with pytest.raises(SettlementError):
             loss_adjusted_total(TOTALS, {"S-1": Decimal(0)})
@@ -174,6 +189,10 @@ class TestStatement:
         assert statement.site_count == 2
         assert statement.settled_for("S-1").value == Decimal("602.4")
         assert total_settled(statement).value == Decimal(1004)
+
+    def test_a_statement_for_a_feeder_that_delivered_nothing_is_not_publishable(self):
+        statement = build_statement("F-1", date(2026, 1, 1), date(2026, 2, 1), Quantity("0"), TOTALS)
+        assert not statement.is_publishable
 
     def test_a_statement_outside_tolerance_is_not_publishable(self):
         statement = build_statement("F-1", date(2026, 1, 1), date(2026, 2, 1), Quantity("1100"), TOTALS)

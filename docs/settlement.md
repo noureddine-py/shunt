@@ -39,6 +39,12 @@ What is left is the **residual**: theft, unmetered supply, meter error, and
 whatever the loss factors did not capture. A run whose residual share is
 outside tolerance (0.5% by default) is investigated, not published.
 
+The residual share is the residual divided by what was delivered. When nothing
+was delivered but customers were metered, the share is undefined
+(`residual_share` is `None`) and the run is outside tolerance: a supply-point
+meter that read zero is a fault, not a perfect reconciliation. A negative
+delivered figure is refused outright.
+
 ## Allocation
 
 The residual has to go somewhere. Which sites carry it is a policy:

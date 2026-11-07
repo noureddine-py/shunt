@@ -147,6 +147,13 @@ class TestCommands:
         assert "Residual" in text
         assert code in (0, 1)
 
+    def test_settle_with_nothing_delivered_is_not_publishable(self):
+        code, text = invoke(
+            "settle", "F-01", "--delivered", "0", "--from", "2026-01-01", "--to", "2026-01-16"
+        )
+        assert code == 1
+        assert "Publishable: no" in text and "undefined" in text
+
     def test_settle_rejects_an_unknown_feeder(self):
         code, text = invoke("settle", "F-99", "--delivered", "10", "--month", "2026-01")
         assert code == 2 and "no sites" in text
