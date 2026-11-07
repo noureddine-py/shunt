@@ -66,6 +66,14 @@ An edited value is marked `EDITED` by default, or `ESTIMATED` if the edit says
 so. It can never be marked `ACTUAL`: a value typed in by a person is not a
 measurement.
 
+Edits are applied in the order given, so a later edit to the same interval
+wins. `EditResult.changes` records each one with the value and quality it
+replaced; when two edits land on one interval, the second one's previous value
+is the first one's, which is how the record shows it was overruled. The
+diagnostics `vee.edit_applied` and `vee.edit_rejected` are written in the same
+order, carrying the author, the reason and the before and after values, and
+the `vee` report lists them.
+
 ## Reading the result
 
 ```sh

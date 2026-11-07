@@ -286,6 +286,38 @@ class TestEdits:
         assert result.series.values == built.values
         assert result.rejected and "boundary" in result.rejected[0][1]
 
+    def test_each_applied_edit_records_what_it_replaced(self):
+        key = channel_key()
+        built = series([1, 2, 3], key=key)
+        result = apply_edits(built, [Edit(key, instant(hour=1), 9, "meter fault", "ops")])
+        change = result.changes[0]
+        assert change.index == 1
+        assert (change.previous_value, change.previous_quality) == (Decimal(2), Quality.ACTUAL)
+        assert "2 [actual] -> 9 [edited] by ops (meter fault)" in change.describe()
+
+    def test_a_second_edit_to_one_interval_shows_the_first_was_overruled(self):
+        key = channel_key()
+        built = series([1, 2, 3], key=key)
+        edits = [Edit(key, instant(hour=1), 9, author="ops"), Edit(key, instant(hour=1), 7, author="lead")]
+        result = apply_edits(built, edits)
+        assert result.series.values[1] == Decimal(7)
+        assert [change.previous_value for change in result.changes] == [Decimal(2), Decimal(9)]
+        assert result.changed == 1 and len(result.applied) == 2
+
+    def test_edit_diagnostics_follow_the_order_the_edits_were_given(self):
+        key = channel_key()
+        built = series([1, 2, 3], key=key)
+        edits = [
+            Edit(key, instant(hour=0), 5, "swap", "ops"),
+            Edit(key, instant(hour=9), 5),
+            Edit(key, instant(hour=2), 6),
+        ]
+        log = DiagnosticLog()
+        apply_edits(built, edits, log)
+        assert [entry.code for entry in log] == ["vee.edit_applied", "vee.edit_rejected", "vee.edit_applied"]
+        first = log.entries[0].context
+        assert first["previous"] == "1 [actual]" and first["author"] == "ops" and first["reason"] == "swap"
+
     def test_edit_log_filters(self):
         key = channel_key()
         log = EditLog([Edit(key, instant(), 1), Edit(channel_key("M-2"), instant(hour=2), 2)])

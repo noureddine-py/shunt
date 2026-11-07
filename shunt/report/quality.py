@@ -84,9 +84,33 @@ def render_vee(outcome: VeeOutcome, channel: str = "") -> str:
     parts = [header, "", rules.render() if not rules.is_empty else "validation\n(nothing triggered)"]
     parts.append("")
     parts.append(estimation.render() if not estimation.is_empty else "estimation\n(nothing filled)")
+    if outcome.edits.changes or outcome.edits.rejected:
+        parts.append("")
+        parts.append(_render_edits(outcome))
     parts.append("")
     parts.append(render_quality(outcome.quality, "after"))
     return "\n".join(parts)
+
+
+def _render_edits(outcome: VeeOutcome) -> str:
+    """Every edit in the order it was applied, with what it replaced."""
+
+    table = Table(
+        (Column("interval"), Column("before", "right"), Column("after", "right"), Column("by"), Column("reason")),
+        title="edits",
+    )
+    for change in outcome.edits.changes:
+        edit = change.edit
+        table.add(
+            edit.start.isoformat(),
+            f"{change.previous_value} {change.previous_quality.label}",
+            f"{edit.value} {edit.quality.label}",
+            edit.author or "-",
+            edit.reason or "-",
+        )
+    lines = [table.render()] if not table.is_empty else ["edits", "=====", "(none applied)"]
+    lines.extend(f"rejected {edit.start.isoformat()}: {why}" for edit, why in outcome.edits.rejected)
+    return "\n".join(lines)
 
 
 def render_coverage_summary(series_by_channel: Mapping[str, IntervalSeries]) -> str:

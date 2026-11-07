@@ -60,6 +60,11 @@ tagged when a layer of the engine becomes usable on its own.
 * An `Edit` can no longer be marked `ACTUAL`, and `apply_edits` rejects an
   edit stamped between two interval boundaries instead of applying it to the
   interval that contains the instant.
+* Edits leave an audit trail: `EditResult.changes` records what each applied
+  edit replaced, the `vee.edit_applied` diagnostic carries the author, reason
+  and before and after values, diagnostics follow the order the edits were
+  given rather than listing every applied edit before every rejected one, and
+  the VEE report has an edits section.
 
 ## 0.6.0
 
