@@ -1,6 +1,6 @@
 """Profiles, allocation, reconciliation and statements."""
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -53,6 +53,38 @@ class TestProfiles:
         assert built.count == 48
         assert built.billable_total().value == Decimal(240)
         assert built.worst_quality() is Quality.ESTIMATED
+
+    @staticmethod
+    def _evening_profile(slots=4):
+        """Everything in the half-hours from 18:00 local, nothing else."""
+
+        shape = tuple(Decimal(1) if 36 <= slot < 36 + slots else Decimal(0) for slot in range(48))
+        return LoadProfile("EVE", 30, ((DayType.WEEKDAY, shape), (DayType.WEEKEND, shape)))
+
+    @pytest.mark.parametrize(("first", "count"), [(date(2026, 3, 8), 46), (date(2026, 11, 1), 50)])
+    def test_shaping_follows_the_local_clock_across_a_transition(self, eastern_zone, first, count):
+        start = eastern_zone.day_start(first)
+        built = shape_series(100, self._evening_profile(), start, 1, eastern_zone)
+        assert built.count == count
+        assert built.end == eastern_zone.day_start(first + timedelta(days=1))
+        busy = {eastern_zone.to_wall(i.start).strftime("%H:%M") for i in built if i.value}
+        assert busy == {"18:00", "18:30", "19:00", "19:30"}
+        assert built.total().value == Decimal(100)
+
+    def test_a_shaped_month_ends_where_the_month_does(self, eastern_zone):
+        start = eastern_zone.day_start(date(2026, 3, 1))
+        built = shape_series(3100, flat_profile(), start, 31, eastern_zone)
+        assert built.end == eastern_zone.day_start(date(2026, 4, 1))
+        assert built.total().value == Decimal(3100)
+
+    def test_shaping_starts_at_a_local_midnight(self, eastern_zone):
+        with pytest.raises(SettlementError):
+            shape_series(10, flat_profile(), instant(), 1, eastern_zone)
+
+    def test_an_empty_slot_stays_empty_when_the_rounding_is_absorbed(self, utc_zone):
+        built = shape_series(100, self._evening_profile(slots=3), instant(), 1, utc_zone)
+        assert built.values[-1] == 0
+        assert built.total().value == Decimal(100)
 
     def test_shaping_needs_at_least_one_day(self, utc_zone):
         with pytest.raises(SettlementError):
