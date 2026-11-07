@@ -12,17 +12,17 @@ an :class:`Invoice` at the end.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
-from typing import Iterable, Sequence
 
 from ..core.hashing import short_fingerprint
 from ..core.identity import normalise_id
 from ..errors import BillingError
 from ..model.account import Account
 from ..model.enums import ChargeKind
-from ..model.quality import Quality, worst
+from ..model.quality import Quality
 from ..money import Money, RoundingMode
 from ..tariff.components import RatedCharge
 from ..units import Quantity, Unit
@@ -127,7 +127,7 @@ class Invoice:
             tuple((line.code, line.amount.amount) for line in self.lines),
         )
 
-    def with_notes(self, *notes: str) -> "Invoice":
+    def with_notes(self, *notes: str) -> Invoice:
         return Invoice(
             invoice_id=self.invoice_id,
             account_id=self.account_id,
@@ -192,30 +192,30 @@ class InvoiceBuilder:
         self._notes: list[str] = []
         self._quality = Quality.ACTUAL
 
-    def for_agreement(self, agreement_id: str, site_id: str, tariff_code: str) -> "InvoiceBuilder":
+    def for_agreement(self, agreement_id: str, site_id: str, tariff_code: str) -> InvoiceBuilder:
         self.agreement_id = normalise_id(agreement_id, "agreement id")
         self.site_id = normalise_id(site_id, "site id")
         self.tariff_code = normalise_id(tariff_code, "tariff code")
         return self
 
-    def add_rated(self, charges: Sequence[RatedCharge]) -> "InvoiceBuilder":
+    def add_rated(self, charges: Sequence[RatedCharge]) -> InvoiceBuilder:
         self._lines.extend(lines_from_charges(charges, self.rounding, len(self._lines) + 1))
         for charge in charges:
             self._quality = self._quality.combine(charge.quality)
         return self
 
-    def add_lines(self, lines: Iterable[ChargeLine]) -> "InvoiceBuilder":
+    def add_lines(self, lines: Iterable[ChargeLine]) -> InvoiceBuilder:
         for line in lines:
             self._lines.append(line.with_sequence(len(self._lines) + 1))
         return self
 
-    def add_adjustments(self, adjustments: Sequence[Adjustment]) -> "InvoiceBuilder":
+    def add_adjustments(self, adjustments: Sequence[Adjustment]) -> InvoiceBuilder:
         self._lines.extend(
             adjustment_lines(adjustments, len(self._lines) + 1, self.rounding, self.currency)
         )
         return self
 
-    def add_taxes(self, table: TaxTable, tax_zone: str, day: date | None = None) -> "InvoiceBuilder":
+    def add_taxes(self, table: TaxTable, tax_zone: str, day: date | None = None) -> InvoiceBuilder:
         """Apply the tax table; must be called after every other line is in."""
 
         if any(line.kind is ChargeKind.TAX for line in self._lines):
@@ -232,12 +232,12 @@ class InvoiceBuilder:
         self._lines.extend(outcome.lines)
         return self
 
-    def note(self, text: str) -> "InvoiceBuilder":
+    def note(self, text: str) -> InvoiceBuilder:
         if text:
             self._notes.append(text)
         return self
 
-    def mark_quality(self, quality: Quality) -> "InvoiceBuilder":
+    def mark_quality(self, quality: Quality) -> InvoiceBuilder:
         self._quality = self._quality.combine(quality)
         return self
 

@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from shunt.core.identity import ChannelKey
-from shunt.errors import DataError, MeterError
+from shunt.errors import DataError, MeterError, SettlementError
 from shunt.model.account import Account, BillingCycle
 from shunt.model.agreement import Agreement
 from shunt.model.channel import Channel
@@ -113,6 +113,11 @@ class TestChannel:
     def test_defaults_take_the_unit_from_the_kind(self):
         channel = Channel("1", "M-1", kind=ChannelKind.REACTIVE)
         assert channel.unit is Unit.KVARH
+
+    def test_the_engineering_unit_is_the_declared_unit_or_the_kind_unit(self):
+        assert Channel("1", "M-1", kind=ChannelKind.DEMAND).engineering_unit is Unit.KW
+        assert Channel("1", "M-1", unit=Unit.WH).engineering_unit is Unit.WH
+        assert Channel("1", "M-1", unit=Unit.WH).scale(1000).unit is Unit.WH
 
     def test_unit_must_match_the_kind(self):
         with pytest.raises(DataError):
@@ -272,8 +277,17 @@ class TestNetwork:
 
     def test_feeder_must_name_a_known_substation(self):
         model = NetworkModel()
-        with pytest.raises(Exception):
+        with pytest.raises(SettlementError, match="unknown substation"):
             model.add_feeder(Feeder("F-1", "SUB-1"))
+
+    def test_a_feeder_with_no_loss_figure_settles_at_its_voltage(self):
+        model = NetworkModel(losses=LossFactors(((ServiceVoltage.SECONDARY, Decimal("7")),)))
+        model.add_substation(Substation("SUB-1"))
+        model.add_feeder(Feeder("F-1", "SUB-1"))
+        model.add_feeder(Feeder("F-2", "SUB-1", loss_percent="3"))
+        assert Feeder("F-9", "SUB-1").loss_factor is None
+        assert model.loss_factor_for("F-1", ServiceVoltage.SECONDARY) == Decimal("1.07")
+        assert model.loss_factor_for("F-2", ServiceVoltage.SECONDARY) == Decimal("1.03")
 
     def test_loss_factor_falls_back_to_the_voltage_table(self):
         model = NetworkModel(losses=LossFactors(((ServiceVoltage.PRIMARY, Decimal("2")),), Decimal("6")))

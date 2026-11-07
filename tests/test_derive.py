@@ -4,13 +4,20 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from conftest import series, two_period_calendar
 
 from shunt.core.identity import ChannelKey
 from shunt.derive.consumption import consumption_between, spans_from_reads, total_consumption
-from shunt.derive.demand import apply_ratchet, billing_demand, demand_by_period, measured_demand, peak_history
+from shunt.derive.demand import (
+    apply_ratchet,
+    billing_demand,
+    demand_by_period,
+    measured_demand,
+    peak_history,
+)
 from shunt.derive.losses import gross_up, gross_up_series, loss_factor_for_site
 from shunt.derive.netting import NettingPolicy, net_series, net_totals
-from shunt.errors import DataError, MeterError, RatingError, SettlementError, SeriesError
+from shunt.errors import DataError, MeterError, RatingError, SeriesError, SettlementError
 from shunt.model.channel import Channel
 from shunt.model.enums import ReadType, ServiceVoltage
 from shunt.model.network import Feeder, LossFactors, NetworkModel, Substation
@@ -18,8 +25,6 @@ from shunt.model.quality import Quality
 from shunt.model.reading import RegisterRead
 from shunt.model.site import Site
 from shunt.units import Quantity
-
-from conftest import instant, series, two_period_calendar
 
 KEY = ChannelKey.of("M-1", "1")
 
@@ -200,3 +205,48 @@ class TestLosses:
         assert loss_factor_for_site(on_feeder, model) == Decimal("1.03")
         assert loss_factor_for_site(elsewhere, model) == Decimal("1.10")
         assert loss_factor_for_site(elsewhere, None) == Decimal(1)
+
+
+class TestSameDayReads:
+    """Two reads on one day: the energy between them belongs to that day."""
+
+    def reads(self):  # noqa: ANN201
+        return [
+            read(date(2026, 1, 1), "100"),
+            read(date(2026, 1, 31), "400"),
+            read(date(2026, 1, 31), "410"),
+            read(date(2026, 2, 28), "700"),
+        ]
+
+    def test_no_energy_is_lost_when_a_period_boundary_follows_them(self):
+        spans = spans_from_reads(self.reads(), Channel("1", "M-1"))
+        january, january_quality = consumption_between(spans, date(2026, 1, 1), date(2026, 2, 1))
+        february, _ = consumption_between(spans, date(2026, 2, 1), date(2026, 3, 1))
+        assert (january + february).value == Decimal("600")
+        assert january_quality is not Quality.MISSING
+
+    def test_the_same_day_span_lands_wholly_on_its_day(self):
+        spans = spans_from_reads(self.reads(), Channel("1", "M-1"))
+        same_day = spans[1]
+        assert (same_day.days, same_day.covered_days) == (0, 1)
+        assert same_day.prorated_to(date(2026, 1, 31), date(2026, 2, 1)).value == Decimal("10")
+        assert same_day.prorated_to(date(2026, 2, 1), date(2026, 3, 1)).is_zero
+        whole, quality = consumption_between([same_day], date(2026, 1, 31), date(2026, 2, 1))
+        assert (whole.value, quality) == (Decimal("10"), Quality.ACTUAL)
+
+
+class TestDoubtfulRollover:
+    def test_a_rollover_near_the_top_of_the_dial_is_trusted(self):
+        channel = Channel("1", "M-1", register_digits=5)
+        spans = spans_from_reads([read(date(2026, 1, 1), "99900"), read(date(2026, 2, 1), "150")], channel)
+        assert spans[0].quantity.value == Decimal("250")
+        assert spans[0].rolled_over and not spans[0].rollover_doubtful
+        assert spans[0].quality is Quality.ACTUAL
+
+    def test_a_small_drop_is_flagged_instead_of_billed_as_a_full_turn(self):
+        channel = Channel("1", "M-1", register_digits=5)
+        spans = spans_from_reads([read(date(2026, 1, 1), "9990"), read(date(2026, 2, 1), "9980")], channel)
+        assert spans[0].quantity.value == Decimal("99990")
+        assert spans[0].rollover_doubtful
+        assert spans[0].quality is Quality.SUSPECT
+        assert "doubtful rollover" in spans[0].describe()

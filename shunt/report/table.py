@@ -9,9 +9,9 @@ than being allowed to break the grid.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Iterable, Sequence
 
 from ..errors import ShuntError
 
@@ -67,7 +67,7 @@ class Table:
     title: str = ""
     gap: str = "  "
 
-    def add(self, *values: object) -> "Table":
+    def add(self, *values: object) -> Table:
         if len(values) != len(self.columns):
             raise ShuntError(
                 "row does not match the column count",
@@ -77,7 +77,7 @@ class Table:
         self.rows.append(tuple("" if value is None else str(value) for value in values))
         return self
 
-    def extend(self, rows: Iterable[Sequence[object]]) -> "Table":
+    def extend(self, rows: Iterable[Sequence[object]]) -> Table:
         for row in rows:
             self.add(*row)
         return self

@@ -1,4 +1,4 @@
-.PHONY: test lint example bill clean install
+.PHONY: test lint typecheck coverage example bill clean install
 
 PYTHON ?= python3
 SAMPLE ?= examples/sample_utility
@@ -9,8 +9,16 @@ install:
 test:
 	$(PYTHON) -m pytest -q
 
+coverage:
+	$(PYTHON) -m coverage run -m pytest -q
+	$(PYTHON) -m coverage report
+
 lint:
 	$(PYTHON) -m compileall -q shunt tests
+	$(PYTHON) -m ruff check shunt tests examples
+
+typecheck:
+	$(PYTHON) -m mypy
 
 example:
 	PYTHONPATH=. $(PYTHON) examples/bill_a_month.py
@@ -23,4 +31,4 @@ feed:
 
 clean:
 	find . -name '__pycache__' -type d -prune -exec rm -rf {} +
-	rm -rf .pytest_cache build dist *.egg-info
+	rm -rf .pytest_cache .mypy_cache build dist *.egg-info .coverage

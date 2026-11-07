@@ -201,7 +201,7 @@ class PeriodKind(_ParsedEnum):
         self.rank = rank
         self.aliases = aliases
 
-    def __lt__(self, other: "PeriodKind") -> bool:
+    def __lt__(self, other: PeriodKind) -> bool:
         return self.rank < other.rank
 
 

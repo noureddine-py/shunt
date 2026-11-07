@@ -8,9 +8,9 @@ that is unusual *for its kind*.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Mapping, Sequence
 
 from ..errors import DataError
 from ..model.enums import CustomerClass
@@ -58,24 +58,34 @@ class SiteMetrics:
 
 @dataclass(frozen=True, slots=True)
 class BenchmarkResult:
-    """One site's place among its peers."""
+    """One site's place among its peers.
+
+    ``percentile`` is ``None`` for a site that is alone in its group: with
+    nobody to compare against it is neither high nor low, and reporting it
+    at the 100th percentile put every lone site in its class's top decile.
+    """
 
     metrics: SiteMetrics
     rank: int
     of: int
-    percentile: Decimal
+    percentile: Decimal | None
     measure: str
 
     @property
+    def has_peers(self) -> bool:
+        return self.percentile is not None
+
+    @property
     def is_top_decile(self) -> bool:
-        return self.percentile >= Decimal("90")
+        return self.percentile is not None and self.percentile >= Decimal("90")
 
     @property
     def is_bottom_decile(self) -> bool:
-        return self.percentile <= Decimal("10")
+        return self.percentile is not None and self.percentile <= Decimal("10")
 
     def describe(self) -> str:
-        return f"{self.metrics.site_id}: {self.measure} rank {self.rank} of {self.of} ({self.percentile:.0f}th)"
+        place = f"{self.percentile:.0f}th" if self.percentile is not None else "no peers"
+        return f"{self.metrics.site_id}: {self.measure} rank {self.rank} of {self.of} ({place})"
 
 
 def metrics_for(
@@ -135,7 +145,8 @@ def rank_sites(
     """Rank sites on one measure, highest first.
 
     Ranking inside a customer class is the default because comparing a factory
-    with a house tells nobody anything.
+    with a house tells nobody anything.  Sites with equal values share a rank
+    (1, 2, 2, 4), so a tie is not broken by the order the sites were listed in.
     """
 
     if not metrics:
@@ -149,13 +160,16 @@ def rank_sites(
     for group in groups.values():
         values = [_measure_of(item, measure) for item in group]
         ordered = sorted(zip(group, values), key=lambda pair: pair[1], reverse=True)
+        rank = 0
         for position, (item, value) in enumerate(ordered, start=1):
+            if position == 1 or value != ordered[position - 2][1]:
+                rank = position
             results.append(
                 BenchmarkResult(
                     metrics=item,
-                    rank=position,
+                    rank=rank,
                     of=len(group),
-                    percentile=percentile(values, value),
+                    percentile=percentile(values, value) if len(group) > 1 else None,
                     measure=measure,
                 )
             )

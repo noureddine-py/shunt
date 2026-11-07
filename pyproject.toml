@@ -19,7 +19,7 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0"]
+dev = ["pytest>=7.0", "ruff==0.6.9", "mypy==1.13.0", "coverage[toml]>=7.4"]
 
 [project.scripts]
 shunt = "shunt.cli.main:main"
@@ -33,3 +33,41 @@ shunt = ["py.typed"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["examples/sample_utility"]
+
+[tool.ruff.lint]
+# E501 is left to review: a handful of long table literals and messages read
+# better unwrapped, and a mass reformat would bury the history.
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+# B905: every zip() here pairs sequences built from the same index; strict=
+# would be noise until a call site can actually see uneven lengths.
+# SIM103/SIM108: the early-return guards and if/else assignments they flag
+# read better as written.
+ignore = ["E501", "B905", "SIM103", "SIM108"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["shunt"]
+
+[tool.coverage.run]
+branch = true
+source = ["shunt"]
+
+[tool.coverage.report]
+# A floor, not a target: CI fails if a change lowers branch coverage below
+# what the suite already reaches. Raise it as coverage grows.
+fail_under = 90
+show_missing = true
+skip_covered = true
+
+[tool.mypy]
+python_version = "3.10"
+packages = ["shunt"]
+# The engine has no third-party dependencies, so nothing needs ignoring.
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+

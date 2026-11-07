@@ -19,7 +19,9 @@ class Channel:
 
     ``multiplier`` converts a raw register or interval pulse count into the
     engineering unit.  ``register_digits`` is the number of dials on the
-    register and decides where a cumulative read rolls over.
+    register and decides where a cumulative read rolls over.  ``unit`` may be
+    left out, in which case it is the unit of ``kind``; read
+    :attr:`engineering_unit` rather than ``unit`` when a unit is required.
     """
 
     channel_id: str
@@ -44,21 +46,35 @@ class Channel:
                 channel=str(self.key),
                 digits=self.register_digits,
             )
-        if self.resolution_minutes is not None:
-            if self.resolution_minutes <= 0 or 1440 % self.resolution_minutes:
-                raise DataError(
-                    "channel resolution must divide a day evenly",
-                    channel=str(self.key),
-                    resolution_minutes=self.resolution_minutes,
-                )
-        object.__setattr__(self, "unit", self.unit or self.kind.unit)
-        if self.unit.dimension is not self.kind.unit.dimension:
+        if self.resolution_minutes is not None and (
+            self.resolution_minutes <= 0 or 1440 % self.resolution_minutes
+        ):
+            raise DataError(
+                "channel resolution must divide a day evenly",
+                channel=str(self.key),
+                resolution_minutes=self.resolution_minutes,
+            )
+        unit = self.unit if self.unit is not None else self.kind.unit
+        if unit.dimension is not self.kind.unit.dimension:
             raise DataError(
                 "channel unit does not match what the channel measures",
                 channel=str(self.key),
-                unit=self.unit.symbol,
+                unit=unit.symbol,
                 kind=self.kind.label,
             )
+        object.__setattr__(self, "unit", unit)
+
+    @property
+    def engineering_unit(self) -> Unit:
+        """The unit readings are recorded in, never ``None``.
+
+        ``unit`` is optional so a channel can be declared by kind alone, and
+        construction fills it in, but its declared type still admits
+        ``None``.  This is the same value with the type the rest of the
+        engine needs.
+        """
+
+        return self.unit if self.unit is not None else self.kind.unit
 
     @property
     def key(self) -> ChannelKey:
@@ -83,7 +99,7 @@ class Channel:
     def scale(self, raw: object) -> Quantity:
         """Apply the multiplier to a raw reading."""
 
-        return Quantity(to_decimal(raw) * self.multiplier, self.unit)
+        return Quantity(to_decimal(raw) * self.multiplier, self.engineering_unit)
 
     def intervals_per_day(self) -> int:
         if self.resolution_minutes is None:

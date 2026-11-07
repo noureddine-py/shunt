@@ -1,9 +1,11 @@
 """Text rendering."""
 
+import json
 from datetime import date
 from decimal import Decimal
 
 import pytest
+from conftest import channel_key, instant, series
 
 from shunt.billing.invoice import InvoiceBuilder
 from shunt.billing.period import BillingPeriod
@@ -12,7 +14,13 @@ from shunt.errors import ShuntError
 from shunt.model.enums import ChargeKind
 from shunt.model.quality import Quality
 from shunt.money import Money, Rate
-from shunt.report.invoice import charge_breakdown, render_invoice, render_invoice_list, render_invoice_summary
+from shunt.report.invoice import (
+    charge_breakdown,
+    render_invoice,
+    render_invoice_list,
+    render_invoice_summary,
+)
+from shunt.report.jsondoc import error_document, invoice_document, render_json, statement_document
 from shunt.report.quality import (
     render_coverage_summary,
     render_diagnostics,
@@ -27,9 +35,8 @@ from shunt.series.quality import summarise
 from shunt.settlement.statement import build_statement
 from shunt.tariff.components import RatedCharge
 from shunt.units import Quantity
+from shunt.vee.edits import Edit
 from shunt.vee.pipeline import run_vee
-
-from conftest import channel_key, series
 
 PERIOD = BillingPeriod(date(2026, 1, 1), date(2026, 2, 1))
 
@@ -117,6 +124,14 @@ class TestInvoiceReport:
         assert "1 invoices" in listing
         assert render_invoice_list([], "nothing") == "nothing\n(none)"
 
+    def test_the_list_marks_invoices_that_were_not_fully_measured(self):
+        builder = InvoiceBuilder("A-2", PERIOD)
+        builder.add_rated([RatedCharge("EN", ChargeKind.ENERGY, Money("1"), quality=Quality.MISSING)])
+        listing = render_invoice_list([invoice(), builder.build()])
+        rows = [line for line in listing.splitlines() if line.startswith("INV-")]
+        assert rows[0].rstrip().endswith("USD") and rows[1].rstrip().endswith("missing")
+        assert "2 invoices (1 not fully measured)" in listing
+
     def test_breakdown_groups_by_kind(self):
         text = charge_breakdown(invoice())
         assert "energy" in text and "fixed" in text
@@ -147,6 +162,15 @@ class TestQualityReport:
         text = render_vee(run_vee(built), str(key))
         assert "validation" in text and "estimation" in text and "after" in text
 
+    def test_vee_report_lists_edits_with_what_they_replaced(self):
+        key = channel_key()
+        built = series([1, 2, 3], key=key)
+        edits = [Edit(key, instant(hour=1), 9, "meter fault", "ops"), Edit(key, instant(hour=7), 1)]
+        text = render_vee(run_vee(built, edits=edits), str(key))
+        assert "edits" in text and "2 actual" in text and "9 edited" in text and "meter fault" in text
+        assert "rejected" in text and "outside the series" in text
+        assert "edits" not in render_vee(run_vee(built), str(key))
+
     def test_coverage_summary_and_worst_channels(self):
         good = series([1, 2, 3])
         bad = series([1, 2, 3]).replace_at(0, 0, Quality.MISSING)
@@ -171,6 +195,19 @@ class TestSettlementReport:
         assert "allocation (consumption)" in text
         assert "S-1" in text
 
+    def test_statement_lists_the_sites_with_incomplete_data(self):
+        statement = build_statement(
+            "F-1",
+            date(2026, 1, 1),
+            date(2026, 2, 1),
+            Quantity("1004"),
+            {"S-1": Quantity("600"), "S-2": Quantity("400")},
+            data_gaps=[("S-3", "no interval data; not accounted for")],
+        )
+        text = render_statement(statement)
+        assert "incomplete data" in text and "S-3" in text and "Publishable: no" in text
+        assert "incomplete data" not in render_statement(self._statement())
+
     def test_allocation_table_marks_profiled_sites(self):
         text = render_allocation(self._statement())
         assert "profiled" in text
@@ -181,3 +218,47 @@ class TestSettlementReport:
         )
         assert render_statement_summary(bad).startswith("!")
         assert render_statement_summary(self._statement()).startswith(" ")
+
+
+class TestJsonDocuments:
+    def test_keys_are_sorted_and_figures_are_plain_strings(self):
+        text = render_json({"b": Decimal("1E-26"), "a": [Decimal("1E+3"), 2, None, True]})
+        assert text.index('"a"') < text.index('"b"')
+        assert json.loads(text) == {"a": ["1000", 2, None, True], "b": "0.00000000000000000000000001"}
+
+    def test_a_float_is_refused(self):
+        with pytest.raises(ShuntError):
+            render_json({"rate": 0.1})
+
+    def test_an_unknown_value_is_refused_rather_than_guessed(self):
+        with pytest.raises(ShuntError):
+            render_json({"thing": object()})
+
+    def test_an_error_document_keeps_context_json_cannot_hold_as_text(self):
+        error = ShuntError("could not rate", agreement_id="AG-1", key=channel_key(), demand=Decimal("1.5"))
+        document = json.loads(render_json(error_document(error)))
+        assert document["error"] == "ShuntError" and document["message"] == "could not rate"
+        assert document["context"] == {"agreement_id": "AG-1", "demand": "1.5", "key": "M-1:1"}
+
+    def test_an_invoice_document_carries_its_lines_and_totals(self):
+        built = invoice()
+        document = json.loads(render_json(invoice_document(built)))
+        assert document["invoice_id"] == built.invoice_id
+        assert Decimal(document["total"]["amount"]) == built.total.amount
+        assert [line["sequence"] for line in document["lines"]] == [line.sequence for line in built.lines]
+        assert document["lines"][1]["rate"] == {"currency": "USD", "per": "kWh", "value": "0.125000"}
+
+    def test_a_statement_document_shares_add_back_to_the_residual(self):
+        statement = build_statement(
+            "F-1",
+            date(2026, 1, 1),
+            date(2026, 2, 1),
+            Quantity("1003"),
+            {"S-1": Quantity("1"), "S-2": Quantity("1"), "S-3": Quantity("998")},
+            data_gaps=[("S-3", "no interval data")],
+        )
+        document = json.loads(render_json(statement_document(statement)))
+        shares = document["allocation"]["shares"]
+        assert sum(Decimal(share["allocated"]["value"]) for share in shares) == statement.residual.value
+        assert document["data_gaps"] == [{"reason": "no interval data", "site_id": "S-3"}]
+        assert document["publishable"] is False

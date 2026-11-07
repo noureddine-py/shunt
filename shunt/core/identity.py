@@ -9,8 +9,8 @@ internal runs of whitespace collapsed to a single underscore.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable
 
 from ..errors import DataError
 
@@ -51,7 +51,7 @@ class Identifier:
     kind: str = "identifier"
 
     @classmethod
-    def of(cls, raw: str, kind: str = "identifier") -> "Identifier":
+    def of(cls, raw: str, kind: str = "identifier") -> Identifier:
         return cls(normalise_id(raw, kind), kind)
 
     def __str__(self) -> str:  # pragma: no cover - trivial
@@ -66,11 +66,11 @@ class ChannelKey:
     channel_id: str
 
     @classmethod
-    def of(cls, meter_id: str, channel_id: str) -> "ChannelKey":
+    def of(cls, meter_id: str, channel_id: str) -> ChannelKey:
         return cls(normalise_id(meter_id, "meter id"), normalise_id(channel_id, "channel id"))
 
     @classmethod
-    def parse(cls, text: str) -> "ChannelKey":
+    def parse(cls, text: str) -> ChannelKey:
         parts = str(text).split(":")
         if len(parts) != 2:
             raise DataError("channel key must be written meter:channel", value=text)

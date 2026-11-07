@@ -14,7 +14,13 @@ from .components import (
     price_reactive,
 )
 from .engine import Determinants, RatingContext, RatingResult, rate_period, rate_version
-from .proration import ProrationBasis, ProrationFactor, factor_for, prorate_amount, prorate_threshold
+from .proration import (
+    ProrationBasis,
+    ProrationFactor,
+    factor_for,
+    prorate_amount,
+    prorate_threshold,
+)
 from .schedule import RateSpan, TariffLibrary, spans_for, spans_for_agreement
 
 __all__ = [

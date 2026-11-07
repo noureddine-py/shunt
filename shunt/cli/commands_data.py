@@ -5,9 +5,10 @@ from __future__ import annotations
 from argparse import Namespace
 
 from ..core.diagnostics import Severity
-from ..core.identity import ChannelKey
+from ..core.identity import ChannelKey, normalise_id
 from ..errors import CliError
-from ..ingest.spec import describe_feed
+from ..ingest.spec import FEED_SPECS, describe_feed
+from ..report.jsondoc import diagnostics_document, render_json
 from ..report.quality import render_diagnostics, render_vee
 from ..report.table import Column, Table, key_values
 from ..series.quality import summarise
@@ -20,6 +21,36 @@ def describe(context: CliContext, args: Namespace) -> int:
     """Summarise what was loaded, and what a feed may contain."""
 
     reference = context.reference
+    if context.wants_json:
+        config = context.config
+        context.emit(
+            render_json(
+                {
+                    "configuration": {
+                        "currency": config.currency,
+                        "resolution_minutes": config.resolution_minutes,
+                        "rounding": config.rounding,
+                        "zone": config.zone.name,
+                    },
+                    "diagnostics": context.diagnostics.counts(),
+                    "feed": {
+                        "accounts": len(reference.accounts),
+                        "agreements": len(reference.agreements),
+                        "calendars": len(reference.calendars),
+                        "interval_records": len(context.feed.intervals),
+                        "meters": len(reference.meters),
+                        "register_reads": len(context.feed.reads),
+                        "sites": len(reference.sites),
+                        "tariffs": len(reference.tariffs),
+                    },
+                    "files": [
+                        {"columns": list(spec.columns), "file": spec.filename, "mandatory": spec.mandatory}
+                        for spec in FEED_SPECS
+                    ],
+                }
+            )
+        )
+        return 0
     context.emit(
         key_values(
             [
@@ -47,7 +78,10 @@ def validate(context: CliContext, args: Namespace) -> int:
     """Print every diagnostic the load produced; fail if any are errors."""
 
     minimum = Severity.parse(getattr(args, "severity", "info"))
-    context.emit(render_diagnostics(context.diagnostics, minimum))
+    if context.wants_json:
+        context.emit(render_json(diagnostics_document(context.diagnostics, minimum)))
+    else:
+        context.emit(render_diagnostics(context.diagnostics, minimum))
     return 1 if context.diagnostics.has_errors else 0
 
 
@@ -55,7 +89,8 @@ def channels(context: CliContext, args: Namespace) -> int:
     """List interval channels with the share of usable data in the period."""
 
     start, end = resolve_period(args.from_date, args.to_date, args.month)
-    wanted = getattr(args, "site", None)
+    site = getattr(args, "site", None)
+    wanted = normalise_id(site, "site id") if site else None
     table = Table(
         (
             Column("channel"),
@@ -68,7 +103,7 @@ def channels(context: CliContext, args: Namespace) -> int:
         title=f"channels {start.isoformat()}..{end.isoformat()}",
     )
     for meter in context.reference.meters:
-        if wanted and meter.site_id != wanted.strip().upper():
+        if wanted and meter.site_id != wanted:
             continue
         for channel in meter.channels:
             if not channel.is_interval:
@@ -103,6 +138,6 @@ def vee(context: CliContext, args: Namespace) -> int:
     from ..vee.pipeline import run_vee
 
     raw = context.channel_series(key, start, end, clean=False)
-    outcome = run_vee(raw)
+    outcome = run_vee(raw, context.vee_settings(key))
     context.emit(render_vee(outcome, str(key)))
     return 0

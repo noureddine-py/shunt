@@ -8,9 +8,9 @@ not generate a second round of tax.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 from datetime import date
-from typing import Iterable, Sequence
 
 from ..core.identity import normalise_id
 from ..errors import BillingError
@@ -116,6 +116,7 @@ def adjustment_lines(
                 description=adjustment.description or adjustment.reason.label,
                 amount=adjustment.amount.rounded(rounding),
                 detail=(adjustment.reference,) if adjustment.reference else (),
+                tax_exempt=not adjustment.taxable,
             )
         )
     return tuple(lines)

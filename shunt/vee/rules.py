@@ -13,15 +13,16 @@ an operational one and needs an audit trail.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Sequence
 
 from ..core.diagnostics import DiagnosticLog, Severity
 from ..model.channel import Channel
+from ..model.enums import Direction
 from ..model.quality import Quality
 from ..series.frame import IntervalSeries
-from ..units import to_decimal
+from ..units import Dimension, to_decimal
 
 __all__ = [
     "ValidationContext",
@@ -52,6 +53,12 @@ class ValidationContext:
 
     @property
     def resolution_hours(self) -> Decimal:
+        """The channel's interval length in hours, or half an hour if unknown.
+
+        Rules that need the length of an interval should ask the series,
+        which always knows it; this is the channel's declared figure.
+        """
+
         minutes = self.channel.resolution_minutes if self.channel and self.channel.resolution_minutes else 30
         return Decimal(minutes) / Decimal(60)
 
@@ -125,14 +132,19 @@ class MissingDataRule(ValidationRule):
 
 
 class NegativeValueRule(ValidationRule):
-    """Negative consumption on an import channel."""
+    """Negative consumption on an import channel.
+
+    Only an import channel is checked.  An export channel records generation,
+    and a net channel records import minus export, which is negative for
+    every interval a rooftop array out-produces the house.
+    """
 
     code = "vee.negative"
     message = "import channel recorded a negative value"
     severity = Severity.ERROR
 
     def check(self, series: IntervalSeries, context: ValidationContext) -> RuleOutcome:
-        if context.channel is not None and context.channel.is_export:
+        if context.channel is not None and context.channel.direction is not Direction.IMPORT:
             return self._outcome(())
         indices = [
             index
@@ -210,7 +222,13 @@ class FlatlineRule(ValidationRule):
 
 
 class ZeroRunRule(ValidationRule):
-    """A long run of exact zeroes, which may be an outage or a dead meter."""
+    """A long run of exact zeroes, which may be an outage or a dead meter.
+
+    A run is consecutive billable intervals that are all zero.  Each step
+    checks both neighbours, as the flatline rule does: checking only the
+    newer one let a run absorb the non-zero or missing interval before it,
+    and a run that begins with a non-zero value is never reported.
+    """
 
     code = "vee.zero_run"
     message = "consumption is zero for an implausibly long run"
@@ -222,7 +240,13 @@ class ZeroRunRule(ValidationRule):
         indices: list[int] = []
         run_start = 0
         for index in range(1, series.count + 1):
-            same = index < series.count and series.values[index] == 0 and series.qualities[index].billable
+            same = (
+                index < series.count
+                and series.values[index] == 0
+                and series.values[index - 1] == 0
+                and series.qualities[index].billable
+                and series.qualities[index - 1].billable
+            )
             if same:
                 continue
             if index - run_start >= length and series.values[run_start] == 0:
@@ -232,7 +256,16 @@ class ZeroRunRule(ValidationRule):
 
 
 class CapacityRule(ValidationRule):
-    """Demand above what the connection can physically deliver."""
+    """Demand above what the connection can physically deliver.
+
+    The limit is a power, so what it is compared with depends on what the
+    series holds.  An energy interval is turned into average power over the
+    series' own resolution (the series knows it; the channel may not be
+    given), a demand or apparent-power reading is compared as it stands, and
+    reactive energy, which a kW rating says nothing about, is not checked.
+    Values are scaled to kWh or kW first, so a channel recorded in Wh is not
+    flagged for reading a thousand times higher.
+    """
 
     code = "vee.capacity"
     message = "interval implies more power than the connection can deliver"
@@ -241,11 +274,18 @@ class CapacityRule(ValidationRule):
     def check(self, series: IntervalSeries, context: ValidationContext) -> RuleOutcome:
         if context.capacity_kw is None:
             return self._outcome(())
-        limit = to_decimal(context.capacity_kw) * context.resolution_hours
+        capacity = to_decimal(context.capacity_kw)
+        unit = series.unit
+        if unit.dimension is Dimension.ENERGY:
+            limit = capacity * series.hours_per_interval
+        elif unit.dimension in (Dimension.POWER, Dimension.APPARENT_POWER):
+            limit = capacity
+        else:
+            return self._outcome(())
         indices = [
             index
             for index, (value, quality) in enumerate(zip(series.values, series.qualities))
-            if quality.billable and value > limit
+            if quality.billable and value * unit.scale > limit
         ]
         return self._outcome(indices, f"interval exceeds {context.capacity_kw} kW")
 

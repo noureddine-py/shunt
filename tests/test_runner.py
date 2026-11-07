@@ -1,9 +1,10 @@
 """Measuring, determining and billing an agreement end to end."""
 
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 
 import pytest
+from conftest import interval_rows, minimal_feed, series, two_period_calendar
 
 from shunt.billing.determinants import (
     SiteMeasurements,
@@ -20,10 +21,8 @@ from shunt.config import EngineConfig, lookup_zone
 from shunt.errors import BillingError, RatingError
 from shunt.model.quality import Quality
 from shunt.tariff.calendar import FLAT_PERIOD, flat_calendar
-from shunt.tariff.schedule import RateSpan, spans_for
+from shunt.tariff.schedule import RateSpan
 from shunt.units import Quantity
-
-from conftest import instant, interval_rows, minimal_feed, series, two_period_calendar
 
 PERIOD = BillingPeriod(date(2026, 1, 1), date(2026, 1, 3))
 UTC_OPTIONS = BillingOptions(config=EngineConfig(zone=lookup_zone("UTC")))

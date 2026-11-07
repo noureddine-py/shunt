@@ -20,13 +20,19 @@ def render_statement(statement: SettlementStatement) -> str:
             ("Delivered", reconciliation.delivered.format()),
             ("Accounted", reconciliation.accounted.format()),
             ("Losses", reconciliation.losses.format()),
-            ("Residual", f"{reconciliation.residual.format()} ({reconciliation.residual_share:.4%})"),
+            ("Residual", f"{reconciliation.residual.format()} ({reconciliation.describe_share()})"),
             ("Tolerance", f"{reconciliation.tolerance:.4%}"),
             ("Publishable", "yes" if statement.is_publishable else "no"),
             ("Fingerprint", statement.fingerprint()),
         ]
     )
-    return "\n".join([header, "", render_allocation(statement)])
+    parts = [header, "", render_allocation(statement)]
+    if statement.data_gaps:
+        gaps = Table((Column("site"), Column("reason")), title="incomplete data")
+        for site_id, reason in statement.data_gaps:
+            gaps.add(site_id, reason)
+        parts.extend(["", gaps.render()])
+    return "\n".join(parts)
 
 
 def render_allocation(statement: SettlementStatement) -> str:

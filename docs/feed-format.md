@@ -1,13 +1,23 @@
 # The feed format
 
-A feed is a directory of CSV files, one per table. Four are mandatory:
-`sites.csv`, `meters.csv`, `accounts.csv`, `agreements.csv` and `tariffs.csv`;
-the rest are optional and default to empty.
+A feed is a directory of CSV files, one per table. Six are mandatory:
+`sites.csv`, `meters.csv`, `channels.csv`, `accounts.csv`, `agreements.csv`
+and `tariffs.csv`; the rest are optional and default to empty.
 
-Files are RFC 4180: fields may be quoted, a doubled quote inside a quoted
+Files are UTF-8 unless the loader is told otherwise (`DirectorySource(root,
+encoding=...)`, or `--encoding` on the command line), and a leading byte-order
+mark is ignored. Bytes that are not valid in the encoding are an error naming
+the file and line. Files are RFC 4180: fields may be quoted, a doubled quote inside a quoted
 field is a literal quote, and a newline inside quotes is data. Column names
 are lower-cased on read; unknown columns are ignored; a missing required
 column is reported before any row is parsed.
+
+A file that cannot be loaded is reported with its name and the physical line
+of the record at fault (`file=meters.csv, line=7`), including records whose
+fields parse but which the model refuses, such as a meter removed before it was
+installed. An identifier that appears on more than one row of `sites.csv`,
+`meters.csv`, `channels.csv`, `accounts.csv`, `cycles.csv` or `agreements.csv`
+is refused, and the error lists every line it was found on.
 
 Identifiers are normalised on the way in: upper-cased, trimmed, internal
 whitespace collapsed to `_`. `s-1`, `S-1` and ` s 1 ` are the same site.
@@ -89,11 +99,30 @@ the register, using the channel's `register_digits`.
 
 `intervals.csv` holds interval data. `duration_minutes` may be omitted, in
 which case the channel's `resolution_minutes` is used — most head-end exports
-do not state an interval length, because it is a property of the meter.
-`quality` is `actual`, `estimated`, `edited`, `suspect` or `missing`.
+do not state an interval length, because it is a property of the meter. When
+it is given it must match the channel's resolution.
 
-## network.csv
+`start` is an ISO-8601 instant and must fall on an interval boundary (a
+30-minute channel starts on :00 or :30). A stamp without an offset is read as
+UTC. A feed written in local wall time without offsets cannot tell the two
+01:00 hours of an autumn transition apart; they arrive as two rows for one
+interval, and two rows for one channel and start are always refused, naming
+both lines, rather than added together.
+`quality` is `actual`, `estimated`, `edited`, `suspect` or `missing`. A value
+must be a finite number: `nan` or `inf`, which some export tools write for a
+reading they do not have, is refused with its line. Send the row with quality
+`missing` instead, or leave it out.
 
-Feeders and the substations they leave, with a `loss_percent` per feeder. A
-site's loss factor comes from its feeder when it has one and from the voltage
-table otherwise.
+## network.csv, losses.csv
+
+`network.csv` lists feeders and the substations they leave, with a
+`loss_percent` per feeder. `losses.csv` is the voltage table: one row per
+service `voltage` (`secondary`, `primary`, `subtransmission`, `transmission`)
+with its `loss_percent`.
+
+A site's loss factor comes from its feeder when the feeder has a
+`loss_percent`, and from the voltage table otherwise: when the site has no
+feeder, when its feeder is not in `network.csv`, or when the feeder's
+`loss_percent` is blank. A blank figure means the feeder's losses have not been
+measured, which is not the same as `0`. A voltage the table does not list has
+no losses.

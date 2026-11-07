@@ -12,12 +12,12 @@ separated by ``|``, with ``*`` for the final unbounded block::
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
-from typing import Sequence
 
 from ..core.textio import Row, read_records
-from ..errors import IngestError
+from ..errors import DataError, IngestError
 from ..model.calendarspec import DaySchedule, Season, TouCalendar, TouWindow
 from ..model.enums import CustomerClass, DayType, Direction, PeriodKind
 from ..model.tariff import (
@@ -34,8 +34,17 @@ from ..model.tariff import (
     TariffVersion,
 )
 from ..money import Money, Rate
-from ..units import Unit
-from .coerce import field_date, field_enum, field_text, optional_date, optional_decimal
+from ..units import Unit, to_decimal
+from .coerce import (
+    field_date,
+    field_decimal,
+    field_enum,
+    field_id,
+    field_text,
+    located,
+    optional_date,
+    optional_decimal,
+)
 from .spec import spec_for
 
 __all__ = ["parse_tariffs", "parse_calendars", "parse_holidays", "parse_blocks", "parse_clock"]
@@ -72,9 +81,25 @@ def parse_blocks(text: str, currency: str = "USD") -> tuple[Block, ...]:
         if len(pieces) != 2:
             raise IngestError("block must be written upper:rate", value=entry)
         upper_text, rate_text = pieces[0].strip(), pieces[1].strip()
-        upper = None if upper_text in ("*", "", "inf") else Decimal(upper_text)
-        blocks.append(Block(upper, Rate(rate_text, currency, Unit.KWH)))
+        upper = None if upper_text in ("*", "", "inf") else _block_number(upper_text, entry, "block bound")
+        blocks.append(Block(upper, Rate(_block_number(rate_text, entry, "block rate"), currency, Unit.KWH)))
     return tuple(blocks)
+
+
+def _block_number(text: str, entry: str, what: str) -> Decimal:
+    """One number inside a block entry, refused the way a column would be.
+
+    ``Decimal(text)`` raised :class:`decimal.InvalidOperation` here, which is
+    not an engine error, so a typo in a rate sheet surfaced as a traceback.
+    """
+
+    try:
+        value = to_decimal(text)
+    except DataError as exc:
+        raise IngestError(f"{what} is not a number", value=entry) from exc
+    if not value.is_finite():
+        raise IngestError(f"{what} is not a finite number", value=entry)
+    return value
 
 
 def _month_day(text: str, label: str) -> tuple[int, int]:
@@ -97,14 +122,14 @@ def _component_from_row(row: Row, currency: str) -> RateComponent:
         return FixedCharge(
             code=code,
             description=description,
-            rate=Rate(field_text(row, "rate"), currency, Unit.NONE),
+            rate=Rate(field_decimal(row, "rate"), currency, Unit.NONE),
             basis=field_text(row, "basis", "day"),
         )
     if kind in ("energy", "consumption"):
         return EnergyCharge(
             code=code,
             description=description,
-            rate=Rate(field_text(row, "rate"), currency, Unit.KWH),
+            rate=Rate(field_decimal(row, "rate"), currency, Unit.KWH),
             tou_period=period,
             direction=field_enum(row, "direction", Direction.parse, Direction.IMPORT),
         )
@@ -120,7 +145,7 @@ def _component_from_row(row: Row, currency: str) -> RateComponent:
         return DemandCharge(
             code=code,
             description=description,
-            rate=Rate(field_text(row, "rate"), currency, Unit.KW),
+            rate=Rate(field_decimal(row, "rate"), currency, Unit.KW),
             tou_period=period,
             ratchet_percent=optional_decimal(row, "ratchet_percent"),
             minimum_kw=optional_decimal(row, "minimum_kw"),
@@ -129,20 +154,20 @@ def _component_from_row(row: Row, currency: str) -> RateComponent:
         return ReactiveCharge(
             code=code,
             description=description,
-            rate=Rate(field_text(row, "rate"), currency, Unit.KVARH),
-            power_factor_threshold=optional_decimal(row, "power_factor_threshold") or Decimal("0.95"),
+            rate=Rate(field_decimal(row, "rate"), currency, Unit.KVARH),
+            power_factor_threshold=field_decimal(row, "power_factor_threshold", Decimal("0.95")),
         )
     if kind in ("minimum", "minimum_bill"):
         return MinimumCharge(
             code=code,
             description=description,
-            amount=Money(field_text(row, "amount"), currency),
+            amount=Money(field_decimal(row, "amount"), currency),
         )
     if kind in ("credit", "export", "feed_in"):
         return ExportCredit(
             code=code,
             description=description,
-            rate=Rate(field_text(row, "rate"), currency, Unit.KWH),
+            rate=Rate(field_decimal(row, "rate"), currency, Unit.KWH),
             tou_period=period,
         )
     raise IngestError("unknown component kind", line=row.line, value=kind)
@@ -160,7 +185,7 @@ def parse_tariffs(text: str) -> tuple[Tariff, ...]:
     order: list[tuple[str, date]] = []
 
     for row in rows:
-        code = field_text(row, "tariff_code").strip().upper()
+        code = field_id(row, "tariff_code", "tariff code")
         effective_from = field_date(row, "effective_from")
         currency = field_text(row, "currency", "USD").upper()
         key = (code, effective_from)
@@ -180,7 +205,8 @@ def parse_tariffs(text: str) -> tuple[Tariff, ...]:
                 line=row.line,
             )
         components: list[RateComponent] = entry["components"]  # type: ignore[assignment]
-        components.append(_component_from_row(row, currency))
+        with located(row):
+            components.append(_component_from_row(row, currency))
         names.setdefault(code, field_text(row, "name", ""))
         if row.has("customer_class"):
             classes[code] = field_enum(row, "customer_class", CustomerClass.parse, CustomerClass.RESIDENTIAL)
@@ -219,21 +245,22 @@ def parse_calendars(text: str) -> tuple[TouCalendar, ...]:
     names: dict[str, str] = {}
 
     for row in rows:
-        code = field_text(row, "calendar_code").strip().upper()
-        season_name = field_text(row, "season").strip().upper()
+        code = field_id(row, "calendar_code", "calendar code")
+        season_name = field_id(row, "season", "season name")
         names.setdefault(code, field_text(row, "name", ""))
         season_store = seasons.setdefault(code, {})
-        if season_name not in season_store:
-            start_month, start_day = _month_day(field_text(row, "season_start", "01-01"), "season_start")
-            end_month, end_day = _month_day(field_text(row, "season_end", "12-31"), "season_end")
-            season_store[season_name] = Season(season_name, start_month, start_day, end_month, end_day)
-        day_type = field_enum(row, "day_type", DayType.parse, DayType.WEEKDAY)
-        window = TouWindow(
-            period=field_text(row, "period"),
-            kind=field_enum(row, "period_kind", PeriodKind.parse, PeriodKind.OFF_PEAK),
-            start_minute=parse_clock(field_text(row, "start_time")),
-            end_minute=parse_clock(field_text(row, "end_time")),
-        )
+        with located(row):
+            if season_name not in season_store:
+                start_month, start_day = _month_day(field_text(row, "season_start", "01-01"), "season_start")
+                end_month, end_day = _month_day(field_text(row, "season_end", "12-31"), "season_end")
+                season_store[season_name] = Season(season_name, start_month, start_day, end_month, end_day)
+            day_type = field_enum(row, "day_type", DayType.parse, DayType.WEEKDAY)
+            window = TouWindow(
+                period=field_text(row, "period"),
+                kind=field_enum(row, "period_kind", PeriodKind.parse, PeriodKind.OFF_PEAK),
+                start_minute=parse_clock(field_text(row, "start_time")),
+                end_minute=parse_clock(field_text(row, "end_time")),
+            )
         windows.setdefault(code, {}).setdefault((season_name, day_type), []).append(window)
 
     calendars: list[TouCalendar] = []
@@ -260,7 +287,7 @@ def parse_holidays(text: str) -> dict[str, tuple[date, ...]]:
     _, rows = read_records(text, required=spec.required)
     holidays: dict[str, list[date]] = {}
     for row in rows:
-        code = field_text(row, "calendar_code").strip().upper()
+        code = field_id(row, "calendar_code", "calendar code")
         holidays.setdefault(code, []).append(field_date(row, "holiday_on"))
     return {code: tuple(sorted(set(days))) for code, days in holidays.items()}
 

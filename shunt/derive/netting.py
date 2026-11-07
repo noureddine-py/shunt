@@ -34,7 +34,7 @@ class NettingPolicy(Enum):
         self.aliases = aliases
 
     @classmethod
-    def parse(cls, text: str) -> "NettingPolicy":
+    def parse(cls, text: str) -> NettingPolicy:
         wanted = str(text).strip().lower().replace("-", "_")
         for member in cls:
             if member.label == wanted or wanted in member.aliases:

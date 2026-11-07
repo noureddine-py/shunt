@@ -14,10 +14,10 @@ intervals themselves, but a charge derived from period *duration* is not.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Iterable, Mapping
 
 from ..core.registry import Registry
 from ..errors import TariffError

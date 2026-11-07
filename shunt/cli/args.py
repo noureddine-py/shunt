@@ -8,8 +8,8 @@ so a new command is one entry rather than a scattering of edits.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Callable, Sequence
 
 __all__ = ["CommandSpec", "COMMANDS", "build_parser", "command_names", "describe_commands"]
 
@@ -23,6 +23,8 @@ class CommandSpec:
     handler: str
     needs_period: bool = False
     arguments: tuple[tuple[str, dict], ...] = field(default_factory=tuple)
+    #: Whether the command can write its result as JSON (``--format json``).
+    json: bool = False
 
     def describe(self) -> str:
         return f"{self.name:<12} {self.summary}"
@@ -33,12 +35,14 @@ COMMANDS: tuple[CommandSpec, ...] = (
         name="describe",
         summary="show what the feed contains",
         handler="commands_data:describe",
+        json=True,
     ),
     CommandSpec(
         name="validate",
         summary="load the feed and report every diagnostic",
         handler="commands_data:validate",
         arguments=(("--severity", {"default": "info", "help": "lowest severity to print"}),),
+        json=True,
     ),
     CommandSpec(
         name="channels",
@@ -63,6 +67,7 @@ COMMANDS: tuple[CommandSpec, ...] = (
             ("--detail", {"action": "store_true", "help": "print each invoice in full"}),
             ("--demand-window", {"type": int, "default": 30, "help": "demand window in minutes"}),
         ),
+        json=True,
     ),
     CommandSpec(
         name="invoice",
@@ -70,6 +75,7 @@ COMMANDS: tuple[CommandSpec, ...] = (
         handler="commands_bill:invoice",
         needs_period=True,
         arguments=(("agreement", {"help": "agreement id"}),),
+        json=True,
     ),
     CommandSpec(
         name="determinants",
@@ -88,6 +94,7 @@ COMMANDS: tuple[CommandSpec, ...] = (
             ("--delivered", {"required": True, "help": "energy delivered to the feeder, in kWh"}),
             ("--tolerance", {"default": "0.005", "help": "acceptable residual share"}),
         ),
+        json=True,
     ),
     CommandSpec(
         name="shape",
@@ -132,9 +139,16 @@ def build_parser(commands: Sequence[CommandSpec] = COMMANDS) -> argparse.Argumen
         description="Metering, tariff and settlement engine.",
     )
     parser.add_argument("--data", default=".", help="directory holding the feed CSV files")
+    parser.add_argument("--encoding", default="utf-8", help="text encoding of the feed files")
     parser.add_argument("--zone", default=None, help="time zone the calendar is read in")
     parser.add_argument("--currency", default=None, help="three letter currency code")
     parser.add_argument("--resolution", type=int, default=None, help="interval resolution in minutes")
+    parser.add_argument(
+        "--format",
+        choices=("text", "json"),
+        default="text",
+        help="write the result as text or as JSON (describe, validate, bill, invoice, settle)",
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="print diagnostics as well as results")
 
     subparsers = parser.add_subparsers(dest="command", metavar="command")

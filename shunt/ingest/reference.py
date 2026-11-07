@@ -8,12 +8,12 @@ names a calendar that was actually supplied.  That is what lives here.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Iterable, Sequence
 
 from ..core.diagnostics import DiagnosticLog
-from ..core.identity import ChannelKey
+from ..core.identity import ChannelKey, normalise_id
 from ..core.registry import Registry
 from ..model.account import Account, BillingCycle
 from ..model.agreement import Agreement
@@ -44,7 +44,7 @@ class ReferenceData:
 
     # -- lookups ------------------------------------------------------
     def meters_for_site(self, site_id: str) -> tuple[Meter, ...]:
-        wanted = site_id.strip().upper()
+        wanted = normalise_id(site_id, "site id")
         return tuple(meter for meter in self.meters if meter.site_id == wanted)
 
     def channels_for_site(self, site_id: str) -> tuple[Channel, ...]:
@@ -54,11 +54,11 @@ class ReferenceData:
         return self.meters.require(key.meter_id).channel(key.channel_id)
 
     def agreements_for_account(self, account_id: str) -> tuple[Agreement, ...]:
-        wanted = account_id.strip().upper()
+        wanted = normalise_id(account_id, "account id")
         return tuple(a for a in self.agreements if a.account_id == wanted)
 
     def agreements_for_site(self, site_id: str) -> tuple[Agreement, ...]:
-        wanted = site_id.strip().upper()
+        wanted = normalise_id(site_id, "site id")
         return tuple(a for a in self.agreements if a.site_id == wanted)
 
     def agreement_on(self, site_id: str, day: date) -> Agreement | None:
@@ -80,9 +80,14 @@ class ReferenceData:
 
     # -- validation ---------------------------------------------------
     def validate(self, log: DiagnosticLog | None = None) -> DiagnosticLog:
-        """Check every reference that crosses a file boundary."""
+        """Check every reference that crosses a file boundary.
 
-        diagnostics = log or DiagnosticLog()
+        The findings go into ``log`` when one is given.  It is compared with
+        ``None`` rather than tested for truth: a log is falsy while it is
+        empty, which is exactly when a caller hands one in to be filled.
+        """
+
+        diagnostics = log if log is not None else DiagnosticLog()
         for meter in self.meters:
             if meter.site_id not in self.sites:
                 diagnostics.error(
@@ -144,13 +149,13 @@ class ReferenceData:
                         agreement_id=agreement.agreement_id,
                         meter_id=meter_id,
                     )
-        for tariff in self.tariffs:
-            for version in tariff.versions:
+        for published in self.tariffs:
+            for version in published.versions:
                 if version.calendar_code and version.calendar_code not in self.calendars:
                     diagnostics.error(
                         "tariff.unknown_calendar",
                         "tariff version names a calendar that was not supplied",
-                        tariff_code=tariff.code,
+                        tariff_code=published.code,
                         calendar_code=version.calendar_code,
                     )
         for site in self.sites:

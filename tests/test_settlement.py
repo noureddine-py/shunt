@@ -1,20 +1,25 @@
 """Profiles, allocation, reconciliation and statements."""
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
+from conftest import instant
 
 from shunt.errors import SettlementError
 from shunt.model.enums import DayType, ProfileClass
 from shunt.model.quality import Quality
 from shunt.settlement.allocation import AllocationBasis, allocate_residual
-from shunt.settlement.profile import LoadProfile, ProfileLibrary, compare_shapes, flat_profile, shape_series
+from shunt.settlement.profile import (
+    LoadProfile,
+    ProfileLibrary,
+    compare_shapes,
+    flat_profile,
+    shape_series,
+)
 from shunt.settlement.reconcile import loss_adjusted_total, reconcile
 from shunt.settlement.statement import build_statement, total_settled
 from shunt.units import Quantity
-
-from conftest import instant
 
 TOTALS = {"S-1": Quantity("600"), "S-2": Quantity("400")}
 
@@ -48,6 +53,38 @@ class TestProfiles:
         assert built.count == 48
         assert built.billable_total().value == Decimal(240)
         assert built.worst_quality() is Quality.ESTIMATED
+
+    @staticmethod
+    def _evening_profile(slots=4):
+        """Everything in the half-hours from 18:00 local, nothing else."""
+
+        shape = tuple(Decimal(1) if 36 <= slot < 36 + slots else Decimal(0) for slot in range(48))
+        return LoadProfile("EVE", 30, ((DayType.WEEKDAY, shape), (DayType.WEEKEND, shape)))
+
+    @pytest.mark.parametrize(("first", "count"), [(date(2026, 3, 8), 46), (date(2026, 11, 1), 50)])
+    def test_shaping_follows_the_local_clock_across_a_transition(self, eastern_zone, first, count):
+        start = eastern_zone.day_start(first)
+        built = shape_series(100, self._evening_profile(), start, 1, eastern_zone)
+        assert built.count == count
+        assert built.end == eastern_zone.day_start(first + timedelta(days=1))
+        busy = {eastern_zone.to_wall(i.start).strftime("%H:%M") for i in built if i.value}
+        assert busy == {"18:00", "18:30", "19:00", "19:30"}
+        assert built.total().value == Decimal(100)
+
+    def test_a_shaped_month_ends_where_the_month_does(self, eastern_zone):
+        start = eastern_zone.day_start(date(2026, 3, 1))
+        built = shape_series(3100, flat_profile(), start, 31, eastern_zone)
+        assert built.end == eastern_zone.day_start(date(2026, 4, 1))
+        assert built.total().value == Decimal(3100)
+
+    def test_shaping_starts_at_a_local_midnight(self, eastern_zone):
+        with pytest.raises(SettlementError):
+            shape_series(10, flat_profile(), instant(), 1, eastern_zone)
+
+    def test_an_empty_slot_stays_empty_when_the_rounding_is_absorbed(self, utc_zone):
+        built = shape_series(100, self._evening_profile(slots=3), instant(), 1, utc_zone)
+        assert built.values[-1] == 0
+        assert built.total().value == Decimal(100)
 
     def test_shaping_needs_at_least_one_day(self, utc_zone):
         with pytest.raises(SettlementError):
@@ -97,6 +134,34 @@ class TestAllocation:
         assert not result.is_balanced
         assert result.unallocated.value == Decimal(10)
 
+    @pytest.mark.parametrize("basis", list(AllocationBasis))
+    @pytest.mark.parametrize("residual", ["100", "-100", "0.001", "-7777.777777"])
+    def test_shares_add_back_to_the_residual_exactly_on_every_basis(self, basis, residual):
+        metered = {"S-1": Quantity("1"), "S-2": Quantity("1"), "S-3": Quantity("1"), "S-4": Quantity("5")}
+        result = allocate_residual(Quantity(residual), metered, basis, profiled=["S-1", "S-2", "S-3"])
+        assert result.is_balanced
+        assert sum((share.allocated.value for share in result.shares), Decimal(0)) == Decimal(residual)
+
+    def test_the_rounding_difference_never_lands_on_an_exempt_site(self):
+        metered = {"P-1": Quantity("1"), "P-2": Quantity("1"), "P-3": Quantity("1"), "M-1": Quantity("5")}
+        result = allocate_residual(
+            Quantity("100"), metered, AllocationBasis.PROFILED_ONLY, profiled=["P-1", "P-2", "P-3"]
+        )
+        assert result.share_for("M-1").allocated.value == 0
+        idle_last = {"S-1": Quantity("1"), "S-2": Quantity("2"), "S-3": Quantity("0")}
+        consumption = allocate_residual(Quantity("100"), idle_last)
+        assert consumption.share_for("S-3").allocated.value == 0
+
+    def test_a_net_exporter_carries_no_share_of_the_residual(self):
+        metered = {"S-1": Quantity("100"), "S-2": Quantity("-90")}
+        result = allocate_residual(Quantity("10"), metered)
+        assert result.share_for("S-1").allocated.value == Decimal(10)
+        assert result.share_for("S-2").allocated.value == 0
+
+    def test_two_spellings_of_one_site_are_refused(self):
+        with pytest.raises(SettlementError):
+            allocate_residual(Quantity("10"), {"S-1": Quantity("1"), "s-1 ": Quantity("2")})
+
     def test_allocation_needs_sites(self):
         with pytest.raises(SettlementError):
             allocate_residual(Quantity("10"), {})
@@ -124,6 +189,21 @@ class TestReconciliation:
         result = reconcile(Quantity("900"), TOTALS)
         assert result.is_shortfall
 
+    def test_nothing_delivered_against_metered_sites_is_not_reconciled(self):
+        result = reconcile(Quantity("0"), TOTALS)
+        assert result.residual.value == Decimal(-1000)
+        assert result.residual_share is None
+        assert not result.within_tolerance
+        assert "undefined" in result.describe()
+
+    def test_nothing_delivered_and_nothing_metered_reconciles(self):
+        result = reconcile(Quantity("0"), {"S-1": Quantity("0")})
+        assert result.residual_share == 0 and result.within_tolerance
+
+    def test_a_negative_delivered_figure_is_refused(self):
+        with pytest.raises(SettlementError):
+            reconcile(Quantity("-1000"), TOTALS)
+
     def test_loss_factors_must_be_positive(self):
         with pytest.raises(SettlementError):
             loss_adjusted_total(TOTALS, {"S-1": Decimal(0)})
@@ -141,6 +221,20 @@ class TestStatement:
         assert statement.site_count == 2
         assert statement.settled_for("S-1").value == Decimal("602.4")
         assert total_settled(statement).value == Decimal(1004)
+
+    def test_a_statement_with_a_data_gap_is_not_publishable_however_small_the_residual(self):
+        gaps = [("s-2", "12 of 744 intervals missing or suspect")]
+        statement = build_statement(
+            "F-1", date(2026, 1, 1), date(2026, 2, 1), Quantity("1004"), TOTALS, data_gaps=gaps
+        )
+        assert statement.reconciliation.within_tolerance
+        assert not statement.is_complete and not statement.is_publishable
+        assert statement.data_gaps == (("S-2", "12 of 744 intervals missing or suspect"),)
+        assert statement.superseded_by("rerun").data_gaps == statement.data_gaps
+
+    def test_a_statement_for_a_feeder_that_delivered_nothing_is_not_publishable(self):
+        statement = build_statement("F-1", date(2026, 1, 1), date(2026, 2, 1), Quantity("0"), TOTALS)
+        assert not statement.is_publishable
 
     def test_a_statement_outside_tolerance_is_not_publishable(self):
         statement = build_statement("F-1", date(2026, 1, 1), date(2026, 2, 1), Quantity("1100"), TOTALS)

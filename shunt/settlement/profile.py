@@ -13,17 +13,17 @@ shape by a period total gives energy directly.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Iterable, Mapping, Sequence
 
 from ..core.identity import normalise_id
 from ..errors import SettlementError
 from ..model.enums import DayType, ProfileClass
 from ..model.quality import Quality
 from ..series.frame import IntervalSeries
-from ..timeutil import TimeZoneSpec
+from ..timeutil import TimeZoneSpec, minutes_of_day
 from ..units import Unit, to_decimal
 
 __all__ = ["LoadProfile", "ProfileLibrary", "flat_profile", "shape_series"]
@@ -154,6 +154,14 @@ def shape_series(
 ) -> IntervalSeries:
     """Spread ``total`` over ``days`` local days using the profile's shape.
 
+    ``start`` must be the start of a local day.  Each interval takes the
+    shape's value for the local time it starts at, so across a daylight
+    transition the 23-hour day skips the slots of the hour that never
+    happened, the 25-hour day uses the repeated hour's slots twice, and the
+    series ends exactly where the last local day does.  Laying a fixed day's
+    worth of slots end to end instead moves every later interval an hour
+    off the clock and runs the series an hour past (or short of) the period.
+
     Every value is marked estimated: a profiled series is a model of a site's
     consumption, not a measurement of it, and nothing downstream should be
     able to mistake the two.
@@ -162,22 +170,42 @@ def shape_series(
     amount = to_decimal(total)
     if days <= 0:
         raise SettlementError("cannot shape energy over a non-positive number of days", days=days)
-    values: list[Decimal] = []
     first_day = zone.local_date(start)
+    if zone.day_start(first_day) != start:
+        raise SettlementError(
+            "a profiled series starts at the beginning of a local day",
+            start=start.isoformat(),
+            zone=zone.name,
+        )
+    step = timedelta(minutes=profile.resolution_minutes)
     shares: list[Decimal] = []
     for offset in range(days):
         current = first_day + timedelta(days=offset)
         day_type = (day_types or {}).get(current, DayType.WEEKEND if current.weekday() >= 5 else DayType.WEEKDAY)
-        shares.extend(profile.shape_for(day_type))
+        shape = profile.shape_for(day_type)
+        cursor = zone.day_start(current)
+        day_end = zone.day_start(current + timedelta(days=1))
+        if (day_end - cursor) % step:
+            raise SettlementError(
+                "a local day is not a whole number of profile intervals",
+                day=current.isoformat(),
+                resolution=profile.resolution_minutes,
+            )
+        while cursor < day_end:
+            shares.append(shape[minutes_of_day(zone.to_wall(cursor)) // profile.resolution_minutes])
+            cursor += step
     total_share = sum(shares, Decimal(0))
     if total_share == 0:
         raise SettlementError("profile shares sum to zero", code=profile.code)
-    # The last interval takes whatever the divisions left behind, so a shaped
-    # series always sums to exactly the total it was given.  Settlement will
-    # not balance if it does not.
+    # The last interval with a share takes whatever the divisions left
+    # behind, so a shaped series always sums to exactly the total it was
+    # given.  Settlement will not balance if it does not, and an interval the
+    # shape says is empty should stay empty.
+    last = max(index for index, share in enumerate(shares) if share > 0)
+    values: list[Decimal] = []
     allocated = Decimal(0)
     for index, share in enumerate(shares):
-        if index == len(shares) - 1:
+        if index == last:
             values.append(amount - allocated)
             continue
         portion = amount * share / total_share

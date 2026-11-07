@@ -8,8 +8,8 @@ because a human looking at the estimated series is the final authority.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
-from typing import Sequence
 
 from ..core.diagnostics import DiagnosticLog
 from ..series.frame import IntervalSeries
@@ -30,7 +30,7 @@ class VeeSettings:
     estimation: EstimationPolicy = field(default_factory=EstimationPolicy)
     apply_edits: bool = True
 
-    def for_channel(self, channel) -> "VeeSettings":
+    def for_channel(self, channel) -> VeeSettings:
         """The same settings, with the rules told which channel they are on.
 
         Several rules behave differently for an export channel or one with a
@@ -45,7 +45,7 @@ class VeeSettings:
             apply_edits=self.apply_edits,
         )
 
-    def without_estimation(self) -> "VeeSettings":
+    def without_estimation(self) -> VeeSettings:
         from .estimate import EstimationMethod
 
         return VeeSettings(

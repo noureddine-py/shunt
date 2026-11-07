@@ -13,9 +13,10 @@ them together, which is what :func:`rate_period` does.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from datetime import date
 from decimal import Decimal
-from typing import Iterable, Mapping, Sequence
 
 from ..derive.demand import DemandResult, billing_demand
 from ..errors import RatingError
@@ -34,7 +35,7 @@ from ..model.tariff import (
 )
 from ..money import Money
 from ..timeutil import TimeZoneSpec
-from ..units import Quantity, Unit
+from ..units import Quantity, Unit, to_decimal
 from .calendar import FLAT_PERIOD
 from .components import (
     RatedCharge,
@@ -46,7 +47,7 @@ from .components import (
     price_fixed,
     price_reactive,
 )
-from .proration import ProrationBasis, ProrationFactor, factor_for
+from .proration import ProrationBasis, ProrationFactor, month_length
 from .schedule import RateSpan
 
 __all__ = ["Determinants", "RatingContext", "RatingResult", "rate_version", "rate_period"]
@@ -75,7 +76,7 @@ class Determinants:
         energy: Quantity,
         quality: Quality = Quality.ACTUAL,
         **extra: object,
-    ) -> "Determinants":
+    ) -> Determinants:
         """Determinants for a tariff with no time-of-use structure."""
 
         return cls(days=days, energy=((FLAT_PERIOD, energy),), quality=quality, **extra)  # type: ignore[arg-type]
@@ -125,7 +126,7 @@ class Determinants:
     def has_period(self, period: str) -> bool:
         return period in self.periods
 
-    def scaled(self, factor: object) -> "Determinants":
+    def scaled(self, factor: object) -> Determinants:
         """A copy with every energy quantity scaled, used when splitting spans."""
 
         return Determinants(
@@ -156,9 +157,33 @@ class RatingContext:
     demand_history_kw: tuple[Decimal, ...] = field(default_factory=tuple)
     contract_demand_kw: Decimal | None = None
     ratchet_percent: Decimal | None = None
+    #: The billing period being rated: its length and first day. Without them
+    #: the days rated are taken to be the whole period.
+    period_days: int | None = None
+    period_start: date | None = None
 
     def proration(self, days: int) -> ProrationFactor:
         return ProrationFactor(days, self.nominal_days, self.proration_basis)
+
+    def fixed_charge_factor(self, days: int, covered_days: int) -> ProrationFactor:
+        """The part of a per-period fixed charge earned by ``days`` of the period.
+
+        ``covered_days`` is how many days of the billing period are being rated
+        in all, across every span. When that is the whole period the charge is
+        billed exactly once, shared between the spans by days. Only a period
+        the agreement covers in part (a move-in or move-out) is prorated by the
+        policy in ``proration_basis``.
+        """
+
+        whole = self.period_days is None or covered_days >= self.period_days
+        basis = self.proration_basis
+        if whole or basis is ProrationBasis.NONE:
+            return ProrationFactor(days, max(covered_days, 1), ProrationBasis.BILLING_PERIOD)
+        if basis is ProrationBasis.CALENDAR_DAYS and self.period_start is not None:
+            return ProrationFactor(days, month_length(self.period_start), basis)
+        if basis is ProrationBasis.BILLING_PERIOD and self.period_days is not None:
+            return ProrationFactor(days, self.period_days, basis)
+        return ProrationFactor(days, self.nominal_days, ProrationBasis.NOMINAL_DAYS)
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,7 +209,7 @@ class RatingResult:
     def of_kind(self, kind: ChargeKind) -> tuple[RatedCharge, ...]:
         return tuple(charge for charge in self.charges if charge.kind is kind)
 
-    def merged_with(self, other: "RatingResult") -> "RatingResult":
+    def merged_with(self, other: RatingResult) -> RatingResult:
         if other.currency != self.currency:
             raise RatingError("cannot merge results in different currencies")
         return RatingResult(
@@ -202,16 +227,27 @@ def _price_component(
     component: RateComponent,
     determinants: Determinants,
     context: RatingContext,
+    share: Decimal = Decimal(1),
+    covered_days: int | None = None,
 ) -> tuple[RatedCharge, ...]:
+    """Price one component.
+
+    ``share`` is this span's fraction of the billing period's days. Anything
+    the tariff states per billing period, rather than per day or per unit, is
+    scaled by it, so a period cut in two by a rate change is not charged it
+    twice: the demand charge, and the thresholds of a period-basis block.
+    """
+
     quality = determinants.quality
 
     if isinstance(component, FixedCharge):
-        factor = context.proration(determinants.days)
+        covered = covered_days if covered_days is not None else determinants.days
+        factor = context.fixed_charge_factor(determinants.days, covered)
         return (price_fixed(component, determinants.days, factor, quality),)
 
     if isinstance(component, BlockEnergyCharge):
         quantity = determinants.energy_for(component.period)
-        return price_blocks(component, quantity, determinants.days, quality)
+        return price_blocks(component, quantity, determinants.days, quality, share)
 
     if isinstance(component, EnergyCharge):
         quantity = determinants.energy_for(component.period)
@@ -235,6 +271,10 @@ def _price_component(
             contract_kw=context.contract_demand_kw,
         )
         charge = price_demand(component, resolved.billing_kw, resolved.measured_kw, quality)
+        if share != 1:
+            charge = replace(charge, amount=charge.amount * share).with_detail(
+                f"prorated to {determinants.days} days of the period ({share:.6f})"
+            )
         return (charge.with_detail(*resolved.notes),)
 
     if isinstance(component, ReactiveCharge):
@@ -259,14 +299,26 @@ def rate_version(
     version: TariffVersion,
     determinants: Determinants,
     context: RatingContext | None = None,
+    share: object = 1,
+    covered_days: int | None = None,
 ) -> RatingResult:
-    """Price every component of one tariff version."""
+    """Price every component of one tariff version.
 
+    ``share`` is the fraction of the billing period these determinants cover,
+    and ``covered_days`` the days of the period rated across all spans;
+    :func:`rate_period` passes both when a rate change splits the period.
+    """
+
+    portion = to_decimal(share)
+    if not 0 < portion <= 1:
+        raise RatingError("a span's share of the period must be in (0, 1]", share=str(portion))
     settings = context or RatingContext(currency=version.currency)
     charges: list[RatedCharge] = []
     notes: list[str] = []
     for component in version.components:
-        charges.extend(_price_component(component, determinants, settings))
+        charges.extend(
+            _price_component(component, determinants, settings, portion, covered_days)
+        )
     minimum = version.minimum
     if minimum is not None:
         top_up = apply_minimum(minimum, charges, settings.currency)
@@ -306,8 +358,10 @@ def rate_period(
     settings = context or RatingContext(currency=spans[0].version.currency)
     charges: list[RatedCharge] = []
     notes: list[str] = []
+    total_days = sum(span.days for span in spans)
     for span, determinants in zip(spans, supplied):
-        result = rate_version(span.version, determinants, settings)
+        share = Decimal(span.days) / Decimal(total_days) if len(spans) > 1 else Decimal(1)
+        result = rate_version(span.version, determinants, settings, share, total_days)
         charges.extend(charge for charge in result.charges if charge.kind is not ChargeKind.MINIMUM)
         if len(spans) > 1:
             notes.append(f"rated {span.describe()}")

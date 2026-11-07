@@ -13,12 +13,12 @@ at the point the product becomes a charge line.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, localcontext
-from typing import Iterable, Sequence
 
 from .errors import BillingError, DataError
-from .units import Unit, to_decimal
+from .units import Quantity, Unit, to_decimal
 
 __all__ = [
     "Currency",
@@ -35,7 +35,18 @@ RATE_PLACES = 6
 ROUNDING_MODES = {"half_even": ROUND_HALF_EVEN, "half_up": ROUND_HALF_UP}
 
 #: Minor-unit exponents for the currencies the engine knows about.
-_MINOR_UNITS = {"USD": 2, "EUR": 2, "GBP": 2, "CAD": 2, "AUD": 2, "JPY": 0}
+#: ISO 4217 minor units for the currencies that do not use two decimals.
+#: Anything not listed has two, like USD and EUR.
+_MINOR_UNITS = {
+    **dict.fromkeys(("BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"), 3),
+    **dict.fromkeys(
+        (
+            "BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW",
+            "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF",
+        ),
+        0,
+    ),
+}
 
 
 class RoundingMode:
@@ -59,7 +70,7 @@ class Currency:
     places: int = 2
 
     @classmethod
-    def of(cls, code: str) -> "Currency":
+    def of(cls, code: str) -> Currency:
         normalised = code.strip().upper()
         if len(normalised) != 3 or not normalised.isalpha():
             raise DataError("not a currency code", code=code)
@@ -82,17 +93,17 @@ class Money:
         object.__setattr__(self, "currency", self.currency.strip().upper())
 
     @classmethod
-    def zero(cls, currency: str = "USD") -> "Money":
+    def zero(cls, currency: str = "USD") -> Money:
         return cls(Decimal("0"), currency)
 
     @classmethod
-    def parse(cls, text: str, currency: str = "USD") -> "Money":
+    def parse(cls, text: str, currency: str = "USD") -> Money:
         cleaned = text.strip().replace(",", "")
         if cleaned.startswith("(") and cleaned.endswith(")"):
             cleaned = "-" + cleaned[1:-1]
         return cls(to_decimal(cleaned), currency)
 
-    def _check(self, other: "Money") -> None:
+    def _check(self, other: Money) -> None:
         if self.currency != other.currency:
             raise BillingError(
                 "cannot combine amounts in different currencies",
@@ -100,43 +111,43 @@ class Money:
                 right=other.currency,
             )
 
-    def __add__(self, other: "Money") -> "Money":
+    def __add__(self, other: Money) -> Money:
         self._check(other)
         return Money(self.amount + other.amount, self.currency)
 
-    def __sub__(self, other: "Money") -> "Money":
+    def __sub__(self, other: Money) -> Money:
         self._check(other)
         return Money(self.amount - other.amount, self.currency)
 
-    def __mul__(self, factor: object) -> "Money":
+    def __mul__(self, factor: object) -> Money:
         return Money(self.amount * to_decimal(factor), self.currency)
 
     __rmul__ = __mul__
 
-    def __truediv__(self, divisor: object) -> "Money":
+    def __truediv__(self, divisor: object) -> Money:
         divisor_ = to_decimal(divisor)
         if divisor_ == 0:
             raise BillingError("division of an amount by zero", currency=self.currency)
         return Money(self.amount / divisor_, self.currency)
 
-    def __neg__(self) -> "Money":
+    def __neg__(self) -> Money:
         return Money(-self.amount, self.currency)
 
-    def __abs__(self) -> "Money":
+    def __abs__(self) -> Money:
         return Money(abs(self.amount), self.currency)
 
-    def __lt__(self, other: "Money") -> bool:
+    def __lt__(self, other: Money) -> bool:
         self._check(other)
         return self.amount < other.amount
 
-    def __le__(self, other: "Money") -> bool:
+    def __le__(self, other: Money) -> bool:
         self._check(other)
         return self.amount <= other.amount
 
-    def __gt__(self, other: "Money") -> bool:
+    def __gt__(self, other: Money) -> bool:
         return other < self
 
-    def __ge__(self, other: "Money") -> bool:
+    def __ge__(self, other: Money) -> bool:
         return other <= self
 
     @property
@@ -147,7 +158,7 @@ class Money:
     def is_negative(self) -> bool:
         return self.amount < 0
 
-    def rounded(self, mode: str = RoundingMode.HALF_EVEN) -> "Money":
+    def rounded(self, mode: str = RoundingMode.HALF_EVEN) -> Money:
         """Round to the currency's minor unit."""
 
         exponent = Currency.of(self.currency).exponent
@@ -156,7 +167,8 @@ class Money:
     def format(self, symbol: str = "") -> str:
         rounded = self.rounded()
         sign = "-" if rounded.amount < 0 else ""
-        body = f"{abs(rounded.amount):,.2f}" if Currency.of(self.currency).places else f"{abs(rounded.amount):,.0f}"
+        places = Currency.of(self.currency).places
+        body = f"{abs(rounded.amount):,.{places}f}"
         return f"{sign}{symbol}{body}" if symbol else f"{sign}{body} {self.currency}"
 
     def __str__(self) -> str:  # pragma: no cover - trivial
@@ -176,14 +188,13 @@ class Rate:
         object.__setattr__(self, "currency", self.currency.strip().upper())
 
     @classmethod
-    def zero(cls, currency: str = "USD", per: Unit = Unit.KWH) -> "Rate":
+    def zero(cls, currency: str = "USD", per: Unit = Unit.KWH) -> Rate:
         return cls(Decimal("0"), currency, per)
 
     def apply(self, quantity: object) -> Money:
         """Multiply by a bare number or a :class:`~shunt.units.Quantity`."""
 
-        amount = getattr(quantity, "value", None)
-        if amount is not None and hasattr(quantity, "unit"):
+        if isinstance(quantity, Quantity):
             converted = quantity.to(self.per) if quantity.unit is not self.per else quantity
             amount = converted.value
         else:
@@ -192,10 +203,10 @@ class Rate:
             ctx.prec = 34
             return Money(self.value * amount, self.currency)
 
-    def scaled(self, factor: object) -> "Rate":
+    def scaled(self, factor: object) -> Rate:
         return Rate(self.value * to_decimal(factor), self.currency, self.per)
 
-    def quantized(self) -> "Rate":
+    def quantized(self) -> Rate:
         exponent = Decimal(1).scaleb(-RATE_PLACES)
         return Rate(self.value.quantize(exponent, rounding=ROUND_HALF_EVEN), self.currency, self.per)
 
@@ -243,7 +254,11 @@ def allocate(amount: Money, weights: Sequence[object], mode: str = RoundingMode.
     allocated = sum(floored)
     remainder = int(((target - allocated) / exponent).to_integral_value())
 
-    order = sorted(range(len(raw)), key=lambda i: (-(raw[i] - floored[i]), i))
+    # Largest fractional part first, by size: for a negative amount the parts
+    # were rounded toward zero, so the leftover is negative and goes to the
+    # parts that lost the most, which makes a credit split the mirror image of
+    # the same charge.
+    order = sorted(range(len(raw)), key=lambda i: (-abs(raw[i] - floored[i]), i))
     step = exponent if remainder >= 0 else -exponent
     for position in range(abs(remainder)):
         index = order[position % len(order)]

@@ -49,7 +49,7 @@ class RegisterRead:
 
         return (self.key.meter_id, self.key.channel_id, self.read_on, 1 if self.read_type.closes_a_period else 0)
 
-    def advance_from(self, previous: "RegisterRead", rollover: Decimal) -> Decimal:
+    def advance_from(self, previous: RegisterRead, rollover: Decimal) -> Decimal:
         """Raw dial advance since ``previous``, unwinding a register rollover."""
 
         if previous.key != self.key:
@@ -78,7 +78,7 @@ class RegisterRead:
             )
         return difference + rollover
 
-    def days_since(self, previous: "RegisterRead") -> int:
+    def days_since(self, previous: RegisterRead) -> int:
         return (self.read_on - previous.read_on).days
 
     def describe(self) -> str:
@@ -130,7 +130,7 @@ class IntervalRecord:
     def sort_key(self) -> tuple[str, str, datetime]:
         return (self.key.meter_id, self.key.channel_id, self.start)
 
-    def with_value(self, value: object, quality: Quality | None = None) -> "IntervalRecord":
+    def with_value(self, value: object, quality: Quality | None = None) -> IntervalRecord:
         return IntervalRecord(
             key=self.key,
             start=self.start,

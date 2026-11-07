@@ -8,24 +8,24 @@ tax, number — and nothing else in the engine needs to know it.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Sequence
 
 from ..config import DEFAULT_CONFIG, EngineConfig
 from ..core.diagnostics import DiagnosticLog
-from ..derive.consumption import spans_from_reads
+from ..derive.consumption import ConsumptionSpan, spans_from_reads
 from ..errors import BillingError, RatingError
 from ..ingest.catalog import Feed
 from ..ingest.readings import series_for_channel
 from ..ingest.reference import ReferenceData
 from ..model.agreement import Agreement
 from ..model.enums import ChannelKind, Direction
-from ..model.quality import Quality
 from ..series.frame import IntervalSeries
 from ..series.ops import sum_series
 from ..series.quality import summarise
 from ..tariff.engine import RatingContext, rate_period
+from ..tariff.proration import ProrationBasis
 from ..tariff.schedule import spans_for_agreement
 from ..vee.pipeline import VeeSettings, run_vee
 from .determinants import SiteMeasurements, determinants_from_series, determinants_from_spans
@@ -49,6 +49,9 @@ class BillingOptions:
     due_days: int = 21
     #: Bill anyway when data is incomplete, marking the invoice estimated.
     allow_incomplete: bool = True
+    #: How a per-period fixed charge is prorated when an agreement covers only
+    #: part of a billing period. A fully covered period is always billed once.
+    proration_basis: ProrationBasis = ProrationBasis.NOMINAL_DAYS
 
     @property
     def zone(self):
@@ -132,7 +135,7 @@ def measurements_for(
     imports: list[IntervalSeries] = []
     exports: list[IntervalSeries] = []
     reactives: list[IntervalSeries] = []
-    spans = []
+    spans: list[ConsumptionSpan] = []
 
     for channel in channels:
         if channel.is_interval and channel.key in interval_records:
@@ -235,6 +238,9 @@ def bill_agreement(
         nominal_days=account.cycle.nominal_days(),
         contract_demand_kw=agreement.contracted_demand_kw,
         ratchet_percent=agreement.ratchet_percent,
+        proration_basis=settings.proration_basis,
+        period_days=period.days,
+        period_start=period.start_on,
     )
     rated = rate_period(spans, determinants, context)
 

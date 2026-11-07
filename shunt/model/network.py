@@ -33,27 +33,39 @@ class Substation:
 
 @dataclass(frozen=True, slots=True)
 class Feeder:
-    """A circuit leaving a substation, with the sites hanging off it."""
+    """A circuit leaving a substation, with the sites hanging off it.
+
+    ``loss_percent`` is ``None`` when the feeder's own losses have not been
+    measured.  That is not the same as zero: the sites on it then settle at
+    the loss percentage for their voltage, not at none at all.
+    """
 
     feeder_id: str
     substation_id: str
     name: str = ""
     nominal_voltage: ServiceVoltage = ServiceVoltage.PRIMARY
     #: Distribution loss on this feeder, as a percentage of delivered energy.
-    loss_percent: Decimal = Decimal("0")
+    loss_percent: Decimal | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "feeder_id", normalise_id(self.feeder_id, "feeder id"))
         object.__setattr__(self, "substation_id", normalise_id(self.substation_id, "substation id"))
+        if self.loss_percent is None:
+            return
         loss = to_decimal(self.loss_percent)
         if not -100 < loss < 100:
             raise DataError("feeder loss percent is out of range", feeder_id=self.feeder_id, value=str(loss))
         object.__setattr__(self, "loss_percent", loss)
 
     @property
-    def loss_factor(self) -> Decimal:
-        """The multiplier that grosses delivered energy up to network energy."""
+    def loss_factor(self) -> Decimal | None:
+        """The multiplier that grosses delivered energy up to network energy.
 
+        ``None`` when the feeder has no loss figure of its own.
+        """
+
+        if self.loss_percent is None:
+            return None
         return Decimal(1) + self.loss_percent / Decimal(100)
 
 
@@ -114,11 +126,16 @@ class NetworkModel:
         return tuple(feeder for feeder in self.feeders if feeder.substation_id == wanted)
 
     def loss_factor_for(self, feeder_id: str | None, voltage: ServiceVoltage) -> Decimal:
-        """Feeder-specific losses when known, otherwise the voltage default."""
+        """Feeder-specific losses when known, otherwise the voltage default.
+
+        "Known" means the feeder is in the model *and* has a loss figure: a
+        feeder listed without one defers to the voltage table like a site
+        with no feeder at all.
+        """
 
         if feeder_id:
             feeder = self.feeders.get(normalise_id(feeder_id, "feeder id"))
-            if feeder is not None:
+            if feeder is not None and feeder.loss_factor is not None:
                 return feeder.loss_factor
         return self.losses.factor_for(voltage)
 

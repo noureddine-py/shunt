@@ -12,6 +12,14 @@ is rated on its own days and its own determinants; the results are merged, and
 only the *last* version's minimum charge governs — a customer is not charged
 two monthly minimums because their tariff changed on the 15th.
 
+The same rule holds for everything else a tariff states *per billing period*.
+Each span carries its share of the period's days, and the demand charge and
+the thresholds of a `basis="period"` block are scaled by it: a 100 kW peak at
+10/kW across a change on the 16th of a 31-day month is billed 15/31 and 16/31
+of 1,000, not 1,000 twice, and the first 100 kWh block is split 48.39/51.61
+between the spans rather than granted to each. Per-day charges, per-unit
+energy and `basis="day"` blocks already follow the span's own days.
+
 ## Determinants
 
 `Determinants` is what a tariff is priced against:
@@ -31,8 +39,17 @@ A tariff with no time-of-use structure gets a single period named `ALL`.
 ## Components
 
 **Fixed.** Per day (`basis="day"`) or per period. A per-period charge is
-prorated; the basis is a policy: none, a nominal 30 days, or the actual length
-of the calendar month.
+billed exactly once for a billing period the agreement covers in full, however
+many days the period has: a 30.00 monthly charge is 30.00 in January and in
+February. When a rate change splits the period, the spans share it by days.
+
+Only a period the agreement covers in part — a move-in or move-out — is
+prorated, and how is a policy (`BillingOptions.proration_basis`): `none`
+(bill the whole charge), `nominal_days` (a 30-day month, the default),
+`calendar_days` (the length of the calendar month the period starts in) or
+`billing_period` (the length of the billing period itself). Twenty days of a
+31-day January at 30.00 a month is 30.00, 20.00, 19.35 and 19.35
+respectively.
 
 **Energy.** A price per kWh, optionally restricted to one period.
 

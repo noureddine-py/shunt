@@ -1,21 +1,25 @@
 """Load shapes, anomalies, benchmarks and coincidence."""
 
-from datetime import date
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
+from conftest import daily_series, instant, series, two_period_calendar
 
 from shunt.analysis.anomaly import find_anomalies, median, median_absolute_deviation
-from shunt.analysis.benchmark import class_averages, deviation_from_class, metrics_for, percentile, rank_sites
+from shunt.analysis.benchmark import (
+    class_averages,
+    deviation_from_class,
+    metrics_for,
+    percentile,
+    rank_sites,
+)
 from shunt.analysis.coincidence import coincidence_report, system_peak
 from shunt.analysis.loadshape import average_shape, shape_by_day_type
 from shunt.errors import DataError, SeriesError
 from shunt.model.enums import CustomerClass, DayType
 from shunt.model.quality import Quality
 from shunt.model.site import Site
-from shunt.series.frame import IntervalSeries
-
-from conftest import daily_series, instant, series, two_period_calendar
 
 
 def shaped_days(days=7, peak=4, base=1):
@@ -99,11 +103,62 @@ class TestAnomaly:
     def test_too_few_days_reports_nothing(self, utc_zone):
         assert find_anomalies(daily_series(days=3), utc_zone).is_clean
 
-    def test_identical_days_make_any_difference_decisive(self, utc_zone):
+    def test_too_few_days_says_it_could_not_judge(self, utc_zone):
+        report = find_anomalies(daily_series(days=3), utc_zone)
+        assert not report.was_judged
+        assert "at least 7" in report.describe()
+        assert find_anomalies(daily_series(days=10), utc_zone).was_judged
+
+    def test_a_day_off_a_flat_median_still_stands_out(self, utc_zone):
         built = shaped_days(10)
         built = built.replace_at(24 * 4 + 5, 99)
         report = find_anomalies(built, utc_zone)
         assert report.count == 1 and report.deviation == Decimal(0)
+
+    def test_the_threshold_still_applies_when_the_mad_is_zero(self, utc_zone):
+        # Eight identical days and two that differ: the MAD is zero, but a
+        # step of 2 kWh is ordinary next to a step of 4 kWh.
+        built = shaped_days(10)
+        built = built.replace_at(24 * 8 + 2, 3).replace_at(24 * 9 + 2, 5)
+        report = find_anomalies(built, utc_zone)
+        assert report.deviation == 0
+        assert [item.day for item in report.anomalies] == [date(2026, 1, 10)]
+        assert report.anomalies[0].score == Decimal(4) / (Decimal("1.253314") * Decimal("0.6"))
+        assert find_anomalies(built, utc_zone, threshold="10").is_clean
+
+    def test_identical_days_have_nothing_to_flag(self, utc_zone):
+        assert find_anomalies(shaped_days(10), utc_zone).is_clean
+
+    @staticmethod
+    def _three_shift_load(zone, first, last, start=None):
+        """A flat load with a little hourly ripple, from local ``first`` to ``last``."""
+
+        begin = start or zone.day_start(first)
+        hours = int((zone.day_start(last) - begin).total_seconds() // 3600)
+        return series([Decimal("3.2") + Decimal(hour % 7) / 100 for hour in range(hours)], start=begin)
+
+    @pytest.mark.parametrize("first", [date(2026, 3, 1), date(2026, 10, 25)])
+    def test_the_daylight_transition_days_are_compared_per_24_hours(self, eastern_zone, first):
+        built = self._three_shift_load(eastern_zone, first, first + timedelta(days=14))
+        report = find_anomalies(built, eastern_zone)
+        assert report.is_clean and report.day_count == 14
+
+    def test_days_only_partly_inside_the_series_are_not_examined(self, eastern_zone):
+        # Midnight UTC is 19:00 the evening before in New York, so the first
+        # local day of this series is five hours long.
+        built = self._three_shift_load(eastern_zone, None, date(2026, 1, 15), start=instant(2026, 1, 1))
+        report = find_anomalies(built, eastern_zone)
+        assert report.is_clean
+        assert report.day_count == 14
+
+    def test_an_anomaly_reports_the_days_actual_total(self, eastern_zone):
+        built = self._three_shift_load(eastern_zone, date(2026, 3, 1), date(2026, 3, 15))
+        spring = built.index_of(eastern_zone.from_wall(datetime(2026, 3, 8, 12)))
+        report = find_anomalies(built.replace_at(spring, 40), eastern_zone)
+        assert [item.day for item in report.anomalies] == [date(2026, 3, 8)]
+        assert report.anomalies[0].value == built.replace_at(spring, 40).slice_between(
+            eastern_zone.day_start(date(2026, 3, 8)), eastern_zone.day_start(date(2026, 3, 9))
+        ).total().value
 
     def test_days_with_gaps_are_not_examined(self, utc_zone):
         built = shaped_days(10).replace_at(0, 0, Quality.MISSING)
@@ -135,6 +190,20 @@ class TestBenchmark:
         assert all(result.of == 1 for result in results)
         combined = rank_sites(self._metrics(), within_class=False)
         assert {result.of for result in combined} == {2}
+
+    def test_a_site_alone_in_its_class_has_no_percentile(self):
+        results = rank_sites(self._metrics())
+        assert all(result.percentile is None for result in results)
+        assert not any(result.is_top_decile or result.is_bottom_decile for result in results)
+        assert "no peers" in results[0].describe()
+
+    def test_equal_values_share_a_rank(self):
+        houses = [
+            metrics_for(Site(site_id, customer_class=CustomerClass.RESIDENTIAL), shaped_days(7, peak=peak), 7)
+            for site_id, peak in (("S-1", 4), ("S-2", 2), ("S-3", 4), ("S-4", 1))
+        ]
+        ranks = {result.metrics.site_id: result.rank for result in rank_sites(houses)}
+        assert ranks == {"S-1": 1, "S-3": 1, "S-2": 3, "S-4": 4}
 
     def test_percentiles_bound_at_a_hundred(self):
         assert percentile([Decimal(1), Decimal(2)], Decimal(2)) == Decimal(100)

@@ -7,9 +7,9 @@ holes are, and whether the run is good enough to bill.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Callable, Iterable
 
 from ..errors import SeriesError
 from ..model.quality import Quality, QualityMix

@@ -157,7 +157,8 @@ class BlockEnergyCharge(RateComponent):
         finals = [index for index, block in enumerate(self.blocks) if block.is_final]
         if len(finals) != 1 or finals[0] != len(self.blocks) - 1:
             raise TariffError("exactly the last block may be unbounded", code=self.code)
-        thresholds = [block.upper_kwh for block in self.blocks[:-1]]
+        # Only the last block is unbounded (checked above), so every earlier one has a limit.
+        thresholds = [block.upper_kwh for block in self.blocks[:-1] if block.upper_kwh is not None]
         if any(later <= earlier for earlier, later in zip(thresholds, thresholds[1:])):
             raise TariffError("block thresholds must increase", code=self.code)
 
