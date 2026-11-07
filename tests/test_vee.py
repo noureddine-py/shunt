@@ -8,8 +8,9 @@ from conftest import channel_key, instant, series
 from shunt.core.diagnostics import DiagnosticLog, Severity
 from shunt.errors import DataError
 from shunt.model.channel import Channel
-from shunt.model.enums import Direction
+from shunt.model.enums import ChannelKind, Direction
 from shunt.model.quality import Quality
+from shunt.units import Unit
 from shunt.vee.edits import Edit, EditLog, apply_edits
 from shunt.vee.estimate import EstimationMethod, EstimationPolicy, estimate
 from shunt.vee.pipeline import VeeSettings, run_vee
@@ -92,6 +93,30 @@ class TestRules:
         context = ValidationContext(channel=channel, capacity_kw=Decimal(10))
         outcome = CapacityRule().check(series([4, 6], resolution=30), context)
         assert outcome.indices == (1,)
+
+    def test_capacity_rule_takes_the_interval_length_from_the_series(self):
+        # An hour at 6 kWh is 6 kW: inside a 10 kW connection, with or
+        # without a channel to say how long an interval is.
+        context = ValidationContext(capacity_kw=Decimal(10))
+        assert CapacityRule().check(series([6, 11], resolution=60), context).indices == (1,)
+
+    def test_capacity_rule_compares_demand_readings_as_they_stand(self):
+        channel = Channel("1", "M-1", kind=ChannelKind.DEMAND, resolution_minutes=15)
+        context = ValidationContext(channel=channel, capacity_kw=Decimal(10))
+        readings = series([6, 9, 12], resolution=15).with_unit(Unit.KW)
+        assert CapacityRule().check(readings, context).indices == (2,)
+
+    def test_capacity_rule_scales_values_to_kilowatt_hours(self):
+        channel = Channel("1", "M-1", unit=Unit.WH, resolution_minutes=60)
+        context = ValidationContext(channel=channel, capacity_kw=Decimal(10))
+        readings = series([6000, 12000], resolution=60).with_unit(Unit.WH)
+        assert CapacityRule().check(readings, context).indices == (1,)
+
+    def test_capacity_rule_does_not_judge_reactive_energy(self):
+        channel = Channel("1", "M-1", kind=ChannelKind.REACTIVE, resolution_minutes=60)
+        context = ValidationContext(channel=channel, capacity_kw=Decimal(1))
+        readings = series([50], resolution=60).with_unit(Unit.KVARH)
+        assert not CapacityRule().check(readings, context).triggered
 
     def test_capacity_rule_is_silent_without_a_limit(self):
         assert not CapacityRule().check(series([1000]), ValidationContext()).triggered
