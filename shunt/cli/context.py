@@ -17,6 +17,7 @@ from ..billing.runner import BillingOptions
 from ..billing.taxes import TaxTable
 from ..config import DEFAULT_CONFIG, EngineConfig, lookup_zone
 from ..core.diagnostics import DiagnosticLog
+from ..core.identity import normalise_id
 from ..errors import CliError
 from ..ingest.catalog import DirectorySource, Feed, load_feed
 from ..model.agreement import Agreement
@@ -54,7 +55,7 @@ class CliContext:
         self.writer(text)
 
     def require_agreement(self, agreement_id: str) -> Agreement:
-        agreement = self.reference.agreements.get(agreement_id.strip().upper())
+        agreement = self.reference.agreements.get(normalise_id(agreement_id, "agreement id"))
         if agreement is None:
             raise CliError(
                 "no such agreement",

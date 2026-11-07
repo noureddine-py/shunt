@@ -28,6 +28,11 @@ tagged when a layer of the engine becomes usable on its own.
   `multiplier` of `0` was silently billed as `1`, and a
   `power_factor_threshold` of `0` became `0.95`. Both are now refused by the
   model, with the line.
+* Identifiers are normalised the same way by the readers and the model.
+  Readers grouped and looked up codes with `strip().upper()` while the model
+  collapses inner whitespace to `_`, so holidays filed under `TOU RES` never
+  reached calendar `TOU_RES`, and a cycle or substation code with a space
+  could not be found at all.
 
 ## 0.6.0
 

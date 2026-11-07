@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from ..core.diagnostics import DiagnosticLog
-from ..core.identity import ChannelKey
+from ..core.identity import ChannelKey, normalise_id
 from ..core.registry import Registry
 from ..model.account import Account, BillingCycle
 from ..model.agreement import Agreement
@@ -44,7 +44,7 @@ class ReferenceData:
 
     # -- lookups ------------------------------------------------------
     def meters_for_site(self, site_id: str) -> tuple[Meter, ...]:
-        wanted = site_id.strip().upper()
+        wanted = normalise_id(site_id, "site id")
         return tuple(meter for meter in self.meters if meter.site_id == wanted)
 
     def channels_for_site(self, site_id: str) -> tuple[Channel, ...]:
@@ -54,11 +54,11 @@ class ReferenceData:
         return self.meters.require(key.meter_id).channel(key.channel_id)
 
     def agreements_for_account(self, account_id: str) -> tuple[Agreement, ...]:
-        wanted = account_id.strip().upper()
+        wanted = normalise_id(account_id, "account id")
         return tuple(a for a in self.agreements if a.account_id == wanted)
 
     def agreements_for_site(self, site_id: str) -> tuple[Agreement, ...]:
-        wanted = site_id.strip().upper()
+        wanted = normalise_id(site_id, "site id")
         return tuple(a for a in self.agreements if a.site_id == wanted)
 
     def agreement_on(self, site_id: str, day: date) -> Agreement | None:
