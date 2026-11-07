@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from decimal import Decimal
 
 from ..core.textio import Row, read_records
 from ..errors import IngestError
@@ -19,6 +20,7 @@ from ..model.meter import Meter
 from ..model.site import Site
 from ..units import Unit
 from .coerce import (
+    field_decimal,
     field_enum,
     field_int,
     field_text,
@@ -90,7 +92,7 @@ def _channel_from_row(row: Row) -> Channel:
             meter_id=field_text(row, "meter_id"),
             kind=kind,
             direction=field_enum(row, "direction", Direction.parse, Direction.IMPORT),
-            multiplier=optional_decimal(row, "multiplier") or 1,
+            multiplier=field_decimal(row, "multiplier", Decimal(1)),
             register_digits=field_int(row, "register_digits", 5),
             resolution_minutes=optional_int(row, "resolution_minutes") if row.has("resolution_minutes") else None,
             unit=Unit.parse(unit_text) if unit_text else kind.unit,

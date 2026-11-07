@@ -154,7 +154,7 @@ def _component_from_row(row: Row, currency: str) -> RateComponent:
             code=code,
             description=description,
             rate=Rate(field_decimal(row, "rate"), currency, Unit.KVARH),
-            power_factor_threshold=optional_decimal(row, "power_factor_threshold") or Decimal("0.95"),
+            power_factor_threshold=field_decimal(row, "power_factor_threshold", Decimal("0.95")),
         )
     if kind in ("minimum", "minimum_bill"):
         return MinimumCharge(

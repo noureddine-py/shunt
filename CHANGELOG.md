@@ -24,6 +24,10 @@ tagged when a layer of the engine becomes usable on its own.
 * Tariff rates and minimum-bill amounts are read as numbers by the ingest
   layer, so a bad one is an `IngestError` naming its column and line; a bad
   number inside a `blocks` entry was a bare `decimal.InvalidOperation`.
+* An explicit zero is no longer read as a missing value: a channel
+  `multiplier` of `0` was silently billed as `1`, and a
+  `power_factor_threshold` of `0` became `0.95`. Both are now refused by the
+  model, with the line.
 
 ## 0.6.0
 
