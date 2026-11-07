@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 
 from shunt.core.errors import IngestError
 from shunt.core.identity import ChannelKey
 from shunt.core.timeutil import floor_to, format_instant
-from shunt.model.channel import Channel
-from shunt.model.enums import ReadType
-from shunt.model.quality import Quality
-from shunt.model.reading import IntervalRecord, RegisterRead
+from shunt.domain.channel import Channel
+from shunt.domain.enums import ReadType
+from shunt.domain.quality import Quality
+from shunt.domain.reading import IntervalRecord, RegisterRead
 from shunt.series.frame import IntervalSeries
 
 from .coerce import (
@@ -26,13 +26,7 @@ from .coerce import (
 from .spec import spec_for
 from .textio import read_records
 
-__all__ = [
-    "parse_reads",
-    "parse_intervals",
-    "group_reads",
-    "group_intervals",
-    "series_for_channel",
-]
+__all__ = ["parse_reads", "parse_intervals", "series_for_channel"]
 
 
 def parse_reads(text: str) -> tuple[RegisterRead, ...]:
@@ -143,24 +137,6 @@ def _check_grid(record: IntervalRecord, expected: int | None) -> None:
             start=format_instant(record.start),
             minutes=record.duration_minutes,
         )
-
-
-def group_reads(reads: Iterable[RegisterRead]) -> dict[ChannelKey, tuple[RegisterRead, ...]]:
-    """Group reads by channel, each group ordered as consumption needs it."""
-
-    grouped: dict[ChannelKey, list[RegisterRead]] = {}
-    for read in reads:
-        grouped.setdefault(read.key, []).append(read)
-    return {key: tuple(sorted(items, key=lambda r: r.sort_key())) for key, items in grouped.items()}
-
-
-def group_intervals(records: Iterable[IntervalRecord]) -> dict[ChannelKey, tuple[IntervalRecord, ...]]:
-    """Group interval records by channel, each group ordered by start."""
-
-    grouped: dict[ChannelKey, list[IntervalRecord]] = {}
-    for record in records:
-        grouped.setdefault(record.key, []).append(record)
-    return {key: tuple(sorted(items, key=lambda r: r.start)) for key, items in grouped.items()}
 
 
 def series_for_channel(

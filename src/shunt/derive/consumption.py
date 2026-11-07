@@ -16,9 +16,9 @@ from decimal import Decimal
 
 from shunt.core.errors import MeterError
 from shunt.core.units import Quantity
-from shunt.model.channel import Channel
-from shunt.model.quality import Quality
-from shunt.model.reading import RegisterRead
+from shunt.domain.channel import Channel
+from shunt.domain.quality import Quality
+from shunt.domain.reading import RegisterRead
 
 __all__ = ["ConsumptionSpan", "spans_from_reads", "total_consumption", "consumption_between"]
 

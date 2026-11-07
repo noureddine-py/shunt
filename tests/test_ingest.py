@@ -9,6 +9,17 @@ from conftest import instant, minimal_feed
 from shunt.core.diagnostics import DiagnosticLog
 from shunt.core.errors import DataError, IngestError, TariffError
 from shunt.core.identity import ChannelKey
+from shunt.domain.enums import (
+    ChannelKind,
+    CustomerClass,
+    DayType,
+    Direction,
+    ReadType,
+    ServiceVoltage,
+)
+from shunt.domain.feed import group_intervals, group_reads
+from shunt.domain.quality import Quality
+from shunt.domain.reference import build_reference
 from shunt.ingest.catalog import DirectorySource, MappingSource, load_feed, missing_files
 from shunt.ingest.commercial import (
     parse_accounts,
@@ -18,14 +29,7 @@ from shunt.ingest.commercial import (
     parse_network,
 )
 from shunt.ingest.parties import parse_channels, parse_meters, parse_sites
-from shunt.ingest.readings import (
-    group_intervals,
-    group_reads,
-    parse_intervals,
-    parse_reads,
-    series_for_channel,
-)
-from shunt.ingest.reference import build_reference
+from shunt.ingest.readings import parse_intervals, parse_reads, series_for_channel
 from shunt.ingest.spec import FEED_SPECS, known_files, spec_for
 from shunt.ingest.tariffs import (
     apply_holidays,
@@ -35,15 +39,6 @@ from shunt.ingest.tariffs import (
     parse_holidays,
     parse_tariffs,
 )
-from shunt.model.enums import (
-    ChannelKind,
-    CustomerClass,
-    DayType,
-    Direction,
-    ReadType,
-    ServiceVoltage,
-)
-from shunt.model.quality import Quality
 
 
 class TestSpec:

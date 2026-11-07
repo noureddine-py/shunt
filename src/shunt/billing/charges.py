@@ -15,8 +15,8 @@ from decimal import Decimal
 from shunt.core.errors import BillingError
 from shunt.core.money import Money, Rate, RoundingMode, sum_money
 from shunt.core.units import Quantity
-from shunt.model.enums import ChargeKind
-from shunt.model.quality import Quality
+from shunt.domain.enums import ChargeKind
+from shunt.domain.quality import Quality
 from shunt.tariff.components import RatedCharge
 
 __all__ = [

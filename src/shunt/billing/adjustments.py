@@ -15,7 +15,7 @@ from datetime import date
 from shunt.core.errors import BillingError
 from shunt.core.identity import normalise_id
 from shunt.core.money import Money, RoundingMode
-from shunt.model.enums import AdjustmentReason, ChargeKind
+from shunt.domain.enums import AdjustmentReason, ChargeKind
 
 from .charges import ChargeLine
 

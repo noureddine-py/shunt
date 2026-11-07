@@ -2,7 +2,7 @@
 
 Everything downstream of ingest works on :class:`IntervalSeries` rather than
 on loose records.  Dense is the point: a gap in the data is an interval whose
-quality is :data:`~shunt.model.quality.Quality.MISSING`, not an absent index.
+quality is :data:`~shunt.domain.quality.Quality.MISSING`, not an absent index.
 Validation, estimation and billing all need to know *where* the holes are, and
 a sparse structure loses that.
 
@@ -22,8 +22,8 @@ from shunt.core.errors import SeriesError
 from shunt.core.identity import ChannelKey
 from shunt.core.timeutil import UTC, floor_to
 from shunt.core.units import Quantity, Unit, to_decimal
-from shunt.model.quality import Quality, QualityMix, worst
-from shunt.model.reading import IntervalRecord
+from shunt.domain.quality import Quality, QualityMix, worst
+from shunt.domain.reading import IntervalRecord
 
 __all__ = ["Interval", "IntervalSeries"]
 

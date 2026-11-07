@@ -14,7 +14,7 @@ from datetime import date
 
 from shunt.core.errors import BillingError
 from shunt.core.money import Money
-from shunt.model.enums import AdjustmentReason
+from shunt.domain.enums import AdjustmentReason
 
 from .adjustments import Adjustment
 from .invoice import Invoice

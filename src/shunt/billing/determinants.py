@@ -23,11 +23,10 @@ from shunt.core.timeutil import TimeZoneSpec
 from shunt.core.units import Quantity, Unit
 from shunt.derive.consumption import ConsumptionSpan, consumption_between
 from shunt.derive.demand import DemandResult, demand_by_period, measured_demand
-from shunt.model.calendarspec import TouCalendar
-from shunt.model.quality import Quality, worst
+from shunt.domain.calendar import FLAT_PERIOD, TouCalendar
+from shunt.domain.quality import Quality, worst
 from shunt.series.aggregate import totals_by_period
 from shunt.series.frame import IntervalSeries
-from shunt.tariff.calendar import FLAT_PERIOD
 from shunt.tariff.engine import Determinants
 from shunt.tariff.schedule import RateSpan
 

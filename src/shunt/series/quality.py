@@ -1,6 +1,6 @@
 """Quality summaries over a series.
 
-:mod:`shunt.model.quality` defines what a single flag means; this module says
+:mod:`shunt.domain.quality` defines what a single flag means; this module says
 what a whole series of them amounts to — how much was measured, where the
 holes are, and whether the run is good enough to bill.
 """
@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from shunt.core.errors import SeriesError
-from shunt.model.quality import Quality, QualityMix
+from shunt.domain.quality import Quality, QualityMix
 
 from .frame import Interval, IntervalSeries
 from .gaps import Gap, find_gaps, longest_gap

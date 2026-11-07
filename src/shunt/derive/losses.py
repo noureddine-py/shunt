@@ -13,9 +13,9 @@ from decimal import Decimal
 
 from shunt.core.errors import SettlementError
 from shunt.core.units import Quantity, to_decimal
-from shunt.model.enums import ServiceVoltage
-from shunt.model.network import NetworkModel
-from shunt.model.site import Site
+from shunt.domain.enums import ServiceVoltage
+from shunt.domain.network import NetworkModel
+from shunt.domain.site import Site
 from shunt.series.frame import IntervalSeries
 
 __all__ = ["LossResult", "loss_factor_for_site", "gross_up", "gross_up_series", "loss_energy"]

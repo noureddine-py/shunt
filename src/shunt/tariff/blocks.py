@@ -15,7 +15,7 @@ from decimal import Decimal
 from shunt.core.errors import TariffError
 from shunt.core.money import Money, Rate
 from shunt.core.units import Quantity, Unit, to_decimal
-from shunt.model.tariff import Block
+from shunt.domain.tariff import Block
 
 __all__ = [
     "BlockShare",

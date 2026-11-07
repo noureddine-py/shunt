@@ -16,7 +16,7 @@ from decimal import Decimal
 from shunt.core.errors import SeriesError
 from shunt.core.timeutil import floor_to
 from shunt.core.units import Unit, to_decimal
-from shunt.model.quality import Quality
+from shunt.domain.quality import Quality
 
 from .frame import IntervalSeries
 

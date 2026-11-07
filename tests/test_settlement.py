@@ -8,8 +8,8 @@ from conftest import instant
 
 from shunt.core.errors import SettlementError
 from shunt.core.units import Quantity
-from shunt.model.enums import DayType, ProfileClass
-from shunt.model.quality import Quality
+from shunt.domain.enums import DayType, ProfileClass
+from shunt.domain.quality import Quality
 from shunt.settlement.allocation import AllocationBasis, allocate_residual
 from shunt.settlement.profile import (
     LoadProfile,

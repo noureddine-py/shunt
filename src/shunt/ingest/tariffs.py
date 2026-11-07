@@ -19,9 +19,9 @@ from decimal import Decimal
 from shunt.core.errors import DataError, IngestError
 from shunt.core.money import Money, Rate
 from shunt.core.units import Unit, to_decimal
-from shunt.model.calendarspec import DaySchedule, Season, TouCalendar, TouWindow
-from shunt.model.enums import CustomerClass, DayType, Direction, PeriodKind
-from shunt.model.tariff import (
+from shunt.domain.calendar import DaySchedule, Season, TouCalendar, TouWindow
+from shunt.domain.enums import CustomerClass, DayType, Direction, PeriodKind
+from shunt.domain.tariff import (
     Block,
     BlockEnergyCharge,
     DemandCharge,

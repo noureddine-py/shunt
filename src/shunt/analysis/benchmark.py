@@ -14,8 +14,8 @@ from decimal import Decimal
 
 from shunt.core.errors import DataError
 from shunt.core.units import Quantity, to_decimal
-from shunt.model.enums import CustomerClass
-from shunt.model.site import Site
+from shunt.domain.enums import CustomerClass
+from shunt.domain.site import Site
 from shunt.series.aggregate import load_factor, peak_demand
 from shunt.series.frame import IntervalSeries
 

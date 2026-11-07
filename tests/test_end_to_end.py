@@ -17,7 +17,7 @@ from shunt.billing.runner import BillingOptions, bill_agreement, run_billing
 from shunt.billing.taxes import TaxRule, TaxTable
 from shunt.core.config import EngineConfig, lookup_zone
 from shunt.core.units import Quantity
-from shunt.model.enums import ChargeKind
+from shunt.domain.enums import ChargeKind
 from shunt.report.invoice import render_invoice
 from shunt.settlement.statement import build_statement
 

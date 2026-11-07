@@ -20,8 +20,9 @@ from shunt.core.diagnostics import DiagnosticLog
 from shunt.core.errors import CliError
 from shunt.core.identity import normalise_id
 from shunt.core.timeutil import parse_date
-from shunt.ingest.catalog import DirectorySource, Feed, load_feed
-from shunt.model.agreement import Agreement
+from shunt.domain.agreement import Agreement
+from shunt.domain.feed import Feed
+from shunt.ingest.catalog import DirectorySource, load_feed
 
 __all__ = ["CliContext", "build_context", "resolve_period"]
 
@@ -110,7 +111,7 @@ class CliContext:
     def site_series(self, site_id: str, start: date, end: date, clean: bool = True):
         """The summed import energy of every interval channel at a site."""
 
-        from shunt.model.enums import ChannelKind, Direction
+        from shunt.domain.enums import ChannelKind, Direction
         from shunt.series.ops import sum_series
 
         parts = []

@@ -6,8 +6,8 @@ import pytest
 from conftest import two_period_calendar
 
 from shunt.core.errors import TariffError
-from shunt.model.calendarspec import DaySchedule, Season, TouCalendar, TouWindow
-from shunt.model.enums import DayType, PeriodKind
+from shunt.domain.calendar import DaySchedule, Season, TouCalendar, TouWindow
+from shunt.domain.enums import DayType, PeriodKind
 
 
 class TestSeason:

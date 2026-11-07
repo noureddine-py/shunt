@@ -8,10 +8,10 @@ import pytest
 from shunt.core.errors import DataError, MeterError, SettlementError
 from shunt.core.identity import ChannelKey
 from shunt.core.units import Unit
-from shunt.model.account import Account, BillingCycle
-from shunt.model.agreement import Agreement
-from shunt.model.channel import Channel
-from shunt.model.enums import (
+from shunt.domain.account import Account, BillingCycle
+from shunt.domain.agreement import Agreement
+from shunt.domain.channel import Channel
+from shunt.domain.enums import (
     ChannelKind,
     CustomerClass,
     CycleKind,
@@ -21,11 +21,11 @@ from shunt.model.enums import (
     ReadType,
     ServiceVoltage,
 )
-from shunt.model.meter import Meter
-from shunt.model.network import Feeder, LossFactors, NetworkModel, Substation
-from shunt.model.quality import Quality, QualityMix, worst
-from shunt.model.reading import IntervalRecord, RegisterRead
-from shunt.model.site import Site
+from shunt.domain.meter import Meter
+from shunt.domain.network import Feeder, LossFactors, NetworkModel, Substation
+from shunt.domain.quality import Quality, QualityMix, worst
+from shunt.domain.reading import IntervalRecord, RegisterRead
+from shunt.domain.site import Site
 
 
 class TestEnums:

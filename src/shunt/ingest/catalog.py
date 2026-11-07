@@ -1,7 +1,8 @@
 """Loading a whole feed.
 
-A *feed* is a directory of CSV files, or anything else that can hand back the
-text of a named file.  :class:`FeedSource` is that abstraction, which is what
+A feed on disk is a directory of CSV files, or anything else that can hand
+back the text of a named file; what it loads into is a
+:class:`shunt.domain.feed.Feed`.  :class:`FeedSource` is that abstraction, which is what
 lets the tests drive the loader from dictionaries and the CLI drive it from a
 directory without either knowing about the other.
 """
@@ -11,24 +12,23 @@ from __future__ import annotations
 import codecs
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
 from shunt.core.diagnostics import DiagnosticLog
 from shunt.core.errors import IngestError, ShuntError
-from shunt.core.identity import ChannelKey
-from shunt.model.network import NetworkModel
-from shunt.model.reading import IntervalRecord, RegisterRead
+from shunt.domain.feed import Feed
+from shunt.domain.network import NetworkModel
+from shunt.domain.reading import IntervalRecord, RegisterRead
+from shunt.domain.reference import ReferenceData, build_reference
 
 from .commercial import parse_accounts, parse_agreements, parse_cycles, parse_losses, parse_network
 from .parties import parse_channels, parse_meters, parse_sites
-from .readings import group_intervals, group_reads, parse_intervals, parse_reads
-from .reference import ReferenceData, build_reference
+from .readings import parse_intervals, parse_reads
 from .spec import FEED_SPECS, spec_for
 from .tariffs import apply_holidays, parse_calendars, parse_holidays, parse_tariffs
 
-__all__ = ["FeedSource", "MappingSource", "DirectorySource", "Feed", "load_feed", "missing_files"]
+__all__ = ["FeedSource", "MappingSource", "DirectorySource", "load_feed", "missing_files"]
 
 
 class FeedSource(Protocol):
@@ -108,32 +108,6 @@ class DirectorySource:
 
     def names(self) -> tuple[str, ...]:
         return tuple(sorted(path.stem for path in self.root.glob("*.csv")))
-
-
-@dataclass(slots=True)
-class Feed:
-    """Reference data and meter data, loaded together."""
-
-    reference: ReferenceData
-    reads: tuple[RegisterRead, ...] = field(default_factory=tuple)
-    intervals: tuple[IntervalRecord, ...] = field(default_factory=tuple)
-    diagnostics: DiagnosticLog = field(default_factory=DiagnosticLog)
-
-    def reads_by_channel(self) -> dict[ChannelKey, tuple[RegisterRead, ...]]:
-        return group_reads(self.reads)
-
-    def intervals_by_channel(self) -> dict[ChannelKey, tuple[IntervalRecord, ...]]:
-        return group_intervals(self.intervals)
-
-    @property
-    def has_interval_data(self) -> bool:
-        return bool(self.intervals)
-
-    def describe(self) -> str:
-        return (
-            f"{self.reference.describe()}; {len(self.reads)} reads, "
-            f"{len(self.intervals)} intervals, {len(self.diagnostics)} diagnostics"
-        )
 
 
 def missing_files(source: FeedSource) -> tuple[str, ...]:

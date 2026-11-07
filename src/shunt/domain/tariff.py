@@ -13,6 +13,7 @@ straddles the change is split and rated against both versions, so
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -20,6 +21,7 @@ from decimal import Decimal
 from shunt.core.errors import TariffError
 from shunt.core.identity import normalise_id
 from shunt.core.money import Money, Rate
+from shunt.core.registry import Registry
 from shunt.core.units import Unit, to_decimal
 
 from .enums import ChargeKind, CustomerClass, Direction
@@ -36,6 +38,7 @@ __all__ = [
     "ExportCredit",
     "TariffVersion",
     "Tariff",
+    "TariffLibrary",
 ]
 
 
@@ -412,3 +415,39 @@ class Tariff:
 
     def describe(self) -> str:
         return f"{self.code} {self.name} [{self.customer_class.label}] {len(self.versions)} versions"
+
+
+class TariffLibrary:
+    """Published tariffs, addressed by code."""
+
+    __slots__ = ("_tariffs",)
+
+    def __init__(self, tariffs: Iterable[Tariff] = ()) -> None:
+        self._tariffs: Registry[str, Tariff] = Registry("tariff")
+        for tariff in tariffs:
+            self._tariffs.add(tariff.code, tariff)
+
+    def add(self, tariff: Tariff, replace: bool = False) -> Tariff:
+        return self._tariffs.add(tariff.code, tariff, replace=replace)
+
+    def require(self, code: str) -> Tariff:
+        return self._tariffs.require(code.strip().upper())
+
+    def get(self, code: str) -> Tariff | None:
+        return self._tariffs.get(code.strip().upper())
+
+    @property
+    def codes(self) -> tuple[str, ...]:
+        return self._tariffs.keys()
+
+    def for_class(self, customer_class) -> tuple[Tariff, ...]:
+        return tuple(tariff for tariff in self._tariffs if tariff.customer_class is customer_class)
+
+    def __contains__(self, code: object) -> bool:
+        return isinstance(code, str) and code.strip().upper() in self._tariffs
+
+    def __len__(self) -> int:
+        return len(self._tariffs)
+
+    def __iter__(self):
+        return iter(self._tariffs)

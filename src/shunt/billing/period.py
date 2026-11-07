@@ -15,8 +15,8 @@ from datetime import date, timedelta
 
 from shunt.core.errors import BillingError
 from shunt.core.timeutil import add_months, days_between
-from shunt.model.account import BillingCycle
-from shunt.model.enums import CycleKind
+from shunt.domain.account import BillingCycle
+from shunt.domain.enums import CycleKind
 
 __all__ = ["BillingPeriod", "period_containing", "periods_between", "generate_periods"]
 

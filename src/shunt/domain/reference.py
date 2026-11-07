@@ -15,16 +15,15 @@ from datetime import date
 from shunt.core.diagnostics import DiagnosticLog
 from shunt.core.identity import ChannelKey, normalise_id
 from shunt.core.registry import Registry
-from shunt.model.account import Account, BillingCycle
-from shunt.model.agreement import Agreement
-from shunt.model.calendarspec import TouCalendar
-from shunt.model.channel import Channel
-from shunt.model.meter import Meter
-from shunt.model.network import NetworkModel
-from shunt.model.site import Site
-from shunt.model.tariff import Tariff
-from shunt.tariff.calendar import CalendarLibrary
-from shunt.tariff.schedule import TariffLibrary
+
+from .account import Account, BillingCycle
+from .agreement import Agreement
+from .calendar import CalendarLibrary, TouCalendar
+from .channel import Channel
+from .meter import Meter
+from .network import NetworkModel
+from .site import Site
+from .tariff import Tariff, TariffLibrary
 
 __all__ = ["ReferenceData", "build_reference"]
 

@@ -1,6 +1,6 @@
 """Pricing the components of a tariff.
 
-:mod:`shunt.model.tariff` declares what a tariff charges for; this module
+:mod:`shunt.domain.tariff` declares what a tariff charges for; this module
 turns each declaration plus the measured determinants into a
 :class:`RatedCharge`.  Nothing here reads a meter or knows about invoices — it
 is the arithmetic layer between the two, and every function in it is pure.
@@ -15,9 +15,9 @@ from decimal import Decimal
 from shunt.core.errors import RatingError
 from shunt.core.money import Money, Rate
 from shunt.core.units import Quantity, Unit, to_decimal
-from shunt.model.enums import ChargeKind
-from shunt.model.quality import Quality
-from shunt.model.tariff import (
+from shunt.domain.enums import ChargeKind
+from shunt.domain.quality import Quality
+from shunt.domain.tariff import (
     BlockEnergyCharge,
     DemandCharge,
     EnergyCharge,

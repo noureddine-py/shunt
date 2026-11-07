@@ -15,7 +15,7 @@ from enum import Enum
 
 from shunt.core.errors import DataError, SeriesError
 from shunt.core.units import Quantity, Unit
-from shunt.model.quality import Quality
+from shunt.domain.quality import Quality
 from shunt.series.frame import IntervalSeries
 from shunt.series.ops import align
 

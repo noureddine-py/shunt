@@ -16,11 +16,11 @@ from shunt.core.config import DEFAULT_CONFIG, EngineConfig
 from shunt.core.diagnostics import DiagnosticLog
 from shunt.core.errors import BillingError, RatingError
 from shunt.derive.consumption import ConsumptionSpan, spans_from_reads
-from shunt.ingest.catalog import Feed
+from shunt.domain.agreement import Agreement
+from shunt.domain.enums import ChannelKind, Direction
+from shunt.domain.feed import Feed
+from shunt.domain.reference import ReferenceData
 from shunt.ingest.readings import series_for_channel
-from shunt.ingest.reference import ReferenceData
-from shunt.model.agreement import Agreement
-from shunt.model.enums import ChannelKind, Direction
 from shunt.series.frame import IntervalSeries
 from shunt.series.ops import sum_series
 from shunt.series.quality import summarise

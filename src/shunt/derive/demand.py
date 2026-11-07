@@ -24,8 +24,8 @@ from decimal import Decimal
 from shunt.core.errors import RatingError
 from shunt.core.timeutil import TimeZoneSpec
 from shunt.core.units import Quantity, Unit, to_decimal
-from shunt.model.calendarspec import TouCalendar
-from shunt.model.quality import Quality
+from shunt.domain.calendar import TouCalendar
+from shunt.domain.quality import Quality
 from shunt.series.aggregate import peak_demand, rolling_demand
 from shunt.series.frame import IntervalSeries
 

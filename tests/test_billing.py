@@ -22,9 +22,9 @@ from shunt.billing.taxes import TaxRule, TaxTable, apply_taxes
 from shunt.core.errors import BillingError
 from shunt.core.money import Money, Rate
 from shunt.core.units import Quantity
-from shunt.model.account import Account, BillingCycle
-from shunt.model.enums import AdjustmentReason, ChargeKind, CycleKind
-from shunt.model.quality import Quality
+from shunt.domain.account import Account, BillingCycle
+from shunt.domain.enums import AdjustmentReason, ChargeKind, CycleKind
+from shunt.domain.quality import Quality
 from shunt.tariff.components import RatedCharge
 
 PERIOD = BillingPeriod(date(2026, 1, 1), date(2026, 2, 1))

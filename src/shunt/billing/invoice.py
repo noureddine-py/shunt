@@ -22,9 +22,9 @@ from shunt.core.hashing import short_fingerprint
 from shunt.core.identity import normalise_id
 from shunt.core.money import Money, RoundingMode
 from shunt.core.units import Quantity, Unit
-from shunt.model.account import Account
-from shunt.model.enums import ChargeKind
-from shunt.model.quality import Quality
+from shunt.domain.account import Account
+from shunt.domain.enums import ChargeKind
+from shunt.domain.quality import Quality
 from shunt.tariff.components import RatedCharge
 
 from .adjustments import Adjustment, adjustment_lines

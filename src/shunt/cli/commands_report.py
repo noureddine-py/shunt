@@ -12,7 +12,7 @@ from shunt.analysis.loadshape import average_shape
 from shunt.core.errors import CliError
 from shunt.core.identity import normalise_id
 from shunt.core.units import Quantity
-from shunt.model.site import Site
+from shunt.domain.site import Site
 from shunt.report.jsondoc import render_json, statement_document
 from shunt.report.settlement import render_statement
 from shunt.report.table import Column, Table, key_values

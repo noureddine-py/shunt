@@ -23,9 +23,10 @@ from shunt.core.money import Money
 from shunt.core.timeutil import TimeZoneSpec
 from shunt.core.units import Quantity, Unit, to_decimal
 from shunt.derive.demand import DemandResult, billing_demand
-from shunt.model.enums import ChargeKind
-from shunt.model.quality import Quality, worst
-from shunt.model.tariff import (
+from shunt.domain.calendar import FLAT_PERIOD
+from shunt.domain.enums import ChargeKind
+from shunt.domain.quality import Quality, worst
+from shunt.domain.tariff import (
     BlockEnergyCharge,
     DemandCharge,
     EnergyCharge,
@@ -37,7 +38,6 @@ from shunt.model.tariff import (
     TariffVersion,
 )
 
-from .calendar import FLAT_PERIOD
 from .components import (
     RatedCharge,
     apply_minimum,

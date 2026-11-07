@@ -21,7 +21,7 @@ from shunt.core.errors import BillingError
 from shunt.core.identity import normalise_id
 from shunt.core.money import Money, RoundingMode
 from shunt.core.units import Quantity, Unit, to_decimal
-from shunt.model.enums import ChargeKind
+from shunt.domain.enums import ChargeKind
 
 from .charges import ChargeLine
 

@@ -16,7 +16,7 @@ import shunt
 
 LAYERS = (
     "core",
-    "model",
+    "domain",
     "series",
     "derive",
     "tariff",

@@ -20,8 +20,8 @@ from shunt.billing.taxes import TaxRule, TaxTable
 from shunt.core.config import EngineConfig, lookup_zone
 from shunt.core.errors import BillingError, RatingError
 from shunt.core.units import Quantity
-from shunt.model.quality import Quality
-from shunt.tariff.calendar import FLAT_PERIOD, flat_calendar
+from shunt.domain.calendar import FLAT_PERIOD, flat_calendar
+from shunt.domain.quality import Quality
 from shunt.tariff.schedule import RateSpan
 
 PERIOD = BillingPeriod(date(2026, 1, 1), date(2026, 1, 3))
@@ -70,7 +70,7 @@ class TestDeterminants:
 
     def test_each_rate_span_gets_its_own_determinants(self, utc_zone):
         from shunt.core.money import Rate
-        from shunt.model.tariff import EnergyCharge, TariffVersion
+        from shunt.domain.tariff import EnergyCharge, TariffVersion
 
         version = TariffVersion(date(2026, 1, 1), (EnergyCharge("EN", rate=Rate("0.1")),))
         spans = (

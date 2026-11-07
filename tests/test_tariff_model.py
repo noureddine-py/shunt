@@ -8,8 +8,8 @@ import pytest
 from shunt.core.errors import TariffError
 from shunt.core.money import Money, Rate
 from shunt.core.units import Unit
-from shunt.model.enums import ChargeKind
-from shunt.model.tariff import (
+from shunt.domain.enums import ChargeKind
+from shunt.domain.tariff import (
     Block,
     BlockEnergyCharge,
     DemandCharge,

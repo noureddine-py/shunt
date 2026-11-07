@@ -19,12 +19,12 @@ from shunt.derive.demand import (
 )
 from shunt.derive.losses import gross_up, gross_up_series, loss_factor_for_site
 from shunt.derive.netting import NettingPolicy, net_series, net_totals
-from shunt.model.channel import Channel
-from shunt.model.enums import ReadType, ServiceVoltage
-from shunt.model.network import Feeder, LossFactors, NetworkModel, Substation
-from shunt.model.quality import Quality
-from shunt.model.reading import RegisterRead
-from shunt.model.site import Site
+from shunt.domain.channel import Channel
+from shunt.domain.enums import ReadType, ServiceVoltage
+from shunt.domain.network import Feeder, LossFactors, NetworkModel, Substation
+from shunt.domain.quality import Quality
+from shunt.domain.reading import RegisterRead
+from shunt.domain.site import Site
 
 KEY = ChannelKey.of("M-1", "1")
 

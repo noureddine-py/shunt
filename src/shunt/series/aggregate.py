@@ -17,9 +17,9 @@ from decimal import Decimal
 from shunt.core.errors import SeriesError
 from shunt.core.timeutil import TimeZoneSpec
 from shunt.core.units import Quantity, Unit
-from shunt.model.calendarspec import TouCalendar
-from shunt.model.enums import DayType
-from shunt.model.quality import Quality, QualityMix
+from shunt.domain.calendar import TouCalendar
+from shunt.domain.enums import DayType
+from shunt.domain.quality import Quality, QualityMix
 
 from .frame import IntervalSeries
 

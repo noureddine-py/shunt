@@ -16,10 +16,10 @@ import pytest
 
 from shunt.core.config import EngineConfig, lookup_zone
 from shunt.core.identity import ChannelKey
+from shunt.domain.calendar import DaySchedule, Season, TouCalendar, TouWindow
+from shunt.domain.enums import DayType, PeriodKind
+from shunt.domain.quality import Quality
 from shunt.ingest.catalog import DirectorySource, MappingSource, load_feed
-from shunt.model.calendarspec import DaySchedule, Season, TouCalendar, TouWindow
-from shunt.model.enums import DayType, PeriodKind
-from shunt.model.quality import Quality
 from shunt.series.frame import IntervalSeries
 
 SAMPLE_DIR = Path(__file__).resolve().parent.parent / "examples" / "sample_utility"

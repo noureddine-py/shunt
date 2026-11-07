@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from shunt.billing.invoice import Invoice
-from shunt.model.enums import ChargeKind
-from shunt.model.quality import Quality, worst
+from shunt.domain.enums import ChargeKind
+from shunt.domain.quality import Quality, worst
 
 from .table import Column, Table, key_values
 

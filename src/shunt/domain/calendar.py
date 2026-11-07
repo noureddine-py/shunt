@@ -18,10 +18,20 @@ from datetime import date, datetime
 
 from shunt.core.errors import TariffError
 from shunt.core.identity import normalise_id
+from shunt.core.registry import Registry
 
 from .enums import DayType, PeriodKind
 
-__all__ = ["Season", "TouWindow", "DaySchedule", "TouCalendar", "MINUTES_PER_DAY"]
+__all__ = [
+    "Season",
+    "TouWindow",
+    "DaySchedule",
+    "TouCalendar",
+    "CalendarLibrary",
+    "flat_calendar",
+    "FLAT_PERIOD",
+    "MINUTES_PER_DAY",
+]
 
 MINUTES_PER_DAY = 1440
 
@@ -262,3 +272,59 @@ class TouCalendar:
             f"{self.code}: {len(self.seasons)} seasons, {len(self.schedules)} schedules, "
             f"{len(self.holidays)} holidays"
         )
+
+
+#: The period name a tariff without time-of-use structure bills everything in.
+FLAT_PERIOD = "ALL"
+
+
+def flat_calendar(code: str = "FLAT", period: str = FLAT_PERIOD) -> TouCalendar:
+    """A calendar with one season, one day type and one all-day period."""
+
+    window = TouWindow(period, PeriodKind.OFF_PEAK, 0, 1440)
+    season = Season("ALLYEAR", 1, 1, 12, 31)
+    return TouCalendar(
+        code=code,
+        name="flat",
+        seasons=(season,),
+        schedules=(DaySchedule("ALLYEAR", DayType.WEEKDAY, (window,)),),
+    )
+
+
+class CalendarLibrary:
+    """The calendars a deployment knows, addressed by code."""
+
+    __slots__ = ("_calendars", "_default")
+
+    def __init__(self, calendars: Iterable[TouCalendar] = (), default: TouCalendar | None = None) -> None:
+        self._calendars: Registry[str, TouCalendar] = Registry("calendar")
+        for calendar in calendars:
+            self._calendars.add(calendar.code, calendar)
+        self._default = default or flat_calendar()
+
+    def add(self, calendar: TouCalendar, replace: bool = False) -> TouCalendar:
+        return self._calendars.add(calendar.code, calendar, replace=replace)
+
+    def require(self, code: str) -> TouCalendar:
+        return self._calendars.require(code.strip().upper())
+
+    def get(self, code: str | None) -> TouCalendar:
+        """The named calendar, or the flat default when ``code`` is ``None``."""
+
+        if code is None:
+            return self._default
+        return self.require(code)
+
+    @property
+    def default(self) -> TouCalendar:
+        return self._default
+
+    @property
+    def codes(self) -> tuple[str, ...]:
+        return self._calendars.keys()
+
+    def __contains__(self, code: object) -> bool:
+        return isinstance(code, str) and code.strip().upper() in self._calendars
+
+    def __len__(self) -> int:
+        return len(self._calendars)

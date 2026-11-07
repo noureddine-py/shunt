@@ -7,10 +7,10 @@ from decimal import Decimal
 
 from shunt.core.errors import IngestError
 from shunt.core.registry import Registry
-from shunt.model.account import Account, BillingCycle
-from shunt.model.agreement import Agreement
-from shunt.model.enums import CustomerClass, CycleKind, ServiceVoltage
-from shunt.model.network import Feeder, LossFactors, NetworkModel, Substation
+from shunt.domain.account import Account, BillingCycle
+from shunt.domain.agreement import Agreement
+from shunt.domain.enums import CustomerClass, CycleKind, ServiceVoltage
+from shunt.domain.network import Feeder, LossFactors, NetworkModel, Substation
 
 from .coerce import (
     field_date,
@@ -144,7 +144,7 @@ def _check_overlaps(agreements: Sequence[Agreement]) -> None:
 
 
 def parse_network(text: str) -> NetworkModel:
-    """Read ``network.csv`` into a :class:`~shunt.model.network.NetworkModel`."""
+    """Read ``network.csv`` into a :class:`~shunt.domain.network.NetworkModel`."""
 
     spec = spec_for("network")
     _, rows = read_records(text, required=spec.required)

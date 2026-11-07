@@ -7,7 +7,7 @@ import pytest
 from conftest import daily_series, instant, series, two_period_calendar
 
 from shunt.core.errors import SeriesError
-from shunt.model.quality import Quality
+from shunt.domain.quality import Quality
 from shunt.series.aggregate import (
     coincident_demand,
     daily_totals,

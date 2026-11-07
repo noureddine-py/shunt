@@ -13,8 +13,8 @@ from shunt.core.diagnostics import DiagnosticLog, Severity
 from shunt.core.errors import ShuntError
 from shunt.core.money import Money, Rate
 from shunt.core.units import Quantity
-from shunt.model.enums import ChargeKind
-from shunt.model.quality import Quality
+from shunt.domain.enums import ChargeKind
+from shunt.domain.quality import Quality
 from shunt.report.invoice import (
     charge_breakdown,
     render_invoice,

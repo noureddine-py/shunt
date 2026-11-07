@@ -8,8 +8,8 @@ import pytest
 from shunt.core.errors import RatingError, TariffError
 from shunt.core.money import Money, Rate
 from shunt.core.units import Quantity, Unit
-from shunt.model.quality import Quality
-from shunt.model.tariff import (
+from shunt.domain.quality import Quality
+from shunt.domain.tariff import (
     Block,
     BlockEnergyCharge,
     DemandCharge,

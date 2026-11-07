@@ -7,8 +7,8 @@ from decimal import Decimal
 
 from shunt.core.errors import IngestError
 from shunt.core.units import Unit
-from shunt.model.channel import Channel
-from shunt.model.enums import (
+from shunt.domain.channel import Channel
+from shunt.domain.enums import (
     ChannelKind,
     CustomerClass,
     Direction,
@@ -16,8 +16,8 @@ from shunt.model.enums import (
     ProfileClass,
     ServiceVoltage,
 )
-from shunt.model.meter import Meter
-from shunt.model.site import Site
+from shunt.domain.meter import Meter
+from shunt.domain.site import Site
 
 from .coerce import (
     field_decimal,

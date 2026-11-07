@@ -10,9 +10,10 @@ from shunt.core.errors import DataError, RatingError, TariffError
 from shunt.core.money import Money, Rate
 from shunt.core.units import Quantity, Unit
 from shunt.derive.demand import DemandResult
-from shunt.model.agreement import Agreement
-from shunt.model.quality import Quality
-from shunt.model.tariff import (
+from shunt.domain.agreement import Agreement
+from shunt.domain.calendar import FLAT_PERIOD, CalendarLibrary, flat_calendar
+from shunt.domain.quality import Quality
+from shunt.domain.tariff import (
     Block,
     BlockEnergyCharge,
     DemandCharge,
@@ -21,19 +22,13 @@ from shunt.model.tariff import (
     FixedCharge,
     MinimumCharge,
     Tariff,
+    TariffLibrary,
     TariffVersion,
 )
-from shunt.tariff.calendar import (
-    FLAT_PERIOD,
-    CalendarLibrary,
-    day_type_counts,
-    flat_calendar,
-    period_minutes,
-    period_share,
-)
+from shunt.tariff.calendar import day_type_counts, period_minutes, period_share
 from shunt.tariff.engine import Determinants, RatingContext, rate_period, rate_version
 from shunt.tariff.proration import ProrationBasis
-from shunt.tariff.schedule import RateSpan, TariffLibrary, spans_for, spans_for_agreement
+from shunt.tariff.schedule import RateSpan, spans_for, spans_for_agreement
 
 
 def flat_version(rate="0.10", start=date(2026, 1, 1), end=None):

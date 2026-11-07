@@ -19,9 +19,9 @@ from decimal import Decimal
 
 from shunt.core.diagnostics import DiagnosticLog, Severity
 from shunt.core.units import Dimension, to_decimal
-from shunt.model.channel import Channel
-from shunt.model.enums import Direction
-from shunt.model.quality import Quality
+from shunt.domain.channel import Channel
+from shunt.domain.enums import Direction
+from shunt.domain.quality import Quality
 from shunt.series.frame import IntervalSeries
 
 __all__ = [

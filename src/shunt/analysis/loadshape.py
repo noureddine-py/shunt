@@ -16,8 +16,8 @@ from decimal import Decimal
 
 from shunt.core.errors import SeriesError
 from shunt.core.timeutil import TimeZoneSpec
-from shunt.model.enums import DayType
-from shunt.model.quality import Quality
+from shunt.domain.enums import DayType
+from shunt.domain.quality import Quality
 from shunt.series.aggregate import group_by_day
 from shunt.series.frame import IntervalSeries
 from shunt.settlement.profile import LoadProfile

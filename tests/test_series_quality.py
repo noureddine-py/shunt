@@ -6,7 +6,7 @@ import pytest
 from conftest import instant, series
 
 from shunt.core.errors import SeriesError
-from shunt.model.quality import Quality
+from shunt.domain.quality import Quality
 from shunt.series.frame import IntervalSeries
 from shunt.series.gaps import (
     coverage_ratio,

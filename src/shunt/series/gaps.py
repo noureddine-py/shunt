@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from shunt.model.quality import Quality
+from shunt.domain.quality import Quality
 
 from .frame import IntervalSeries
 
