@@ -34,8 +34,14 @@ Four methods, with a fallback when the first cannot run:
 
 * **linear** — interpolate between the last good value before the gap and the
   first after it. Cannot fill a gap at either end of a series.
-* **previous_day** — the same time of day, one day earlier.
-* **profile** — the average of the same slot across a supplied history.
+* **previous_day** — the same local time of day, one day earlier. Across a
+  daylight transition that is 23 or 25 hours back, not 24; an hour that the
+  spring transition skipped has no same time yesterday, so the fallback runs.
+* **profile** — the average of the same local time of day across a supplied
+  history.
+
+"Local" is `EstimationPolicy.zone`, UTC unless set. The command line sets it to
+the zone the calendar is read in (`--zone`).
 * **zero** — for channels where a gap really does mean nothing happened.
 
 Two rules are absolute: an estimate never overwrites a billable interval, and

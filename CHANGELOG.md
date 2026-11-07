@@ -52,6 +52,11 @@ tagged when a layer of the engine becomes usable on its own.
 * The `vee` command runs the pipeline with the channel's settings, as billing
   does. It used the defaults, so on an export channel it reported every
   sunny afternoon as a spike and showed the estimates that would replace it.
+* `previous_day` and `profile` estimation work in local time, given
+  `EstimationPolicy.zone`: the same time yesterday is 23 or 25 hours back
+  across a daylight transition, and profile slots are local times of day.
+  Both shifted by an hour after a transition before. The command line passes
+  `--zone`.
 
 ## 0.6.0
 
