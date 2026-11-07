@@ -21,25 +21,34 @@ __all__ = ["Dimension", "Unit", "Quantity", "to_decimal", "sum_quantities"]
 
 
 def to_decimal(value: object) -> Decimal:
-    """Coerce ``value`` to :class:`Decimal` without going through binary floats."""
+    """Coerce ``value`` to :class:`Decimal` without going through binary floats.
+
+    Only finite numbers get through. Head-end exports write ``NaN`` for a
+    failed interval, and a NaN that slipped in would not fail here but deep in
+    billing, where any comparison with it raises ``decimal.InvalidOperation``.
+    """
 
     if isinstance(value, Decimal):
-        return value
-    if isinstance(value, bool):  # bool is an int; refuse it explicitly
+        result = value
+    elif isinstance(value, bool):  # bool is an int; refuse it explicitly
         raise DataError("cannot use a boolean as a numeric value", value=value)
-    if isinstance(value, int):
-        return Decimal(value)
-    if isinstance(value, float):
-        return Decimal(str(value))
-    if isinstance(value, str):
+    elif isinstance(value, int):
+        result = Decimal(value)
+    elif isinstance(value, float):
+        result = Decimal(str(value))
+    elif isinstance(value, str):
         text = value.strip()
         if not text:
             raise DataError("cannot parse an empty string as a number")
         try:
-            return Decimal(text)
+            result = Decimal(text)
         except ArithmeticError as exc:  # pragma: no cover - message varies
             raise DataError("not a number", value=value) from exc
-    raise DataError("unsupported numeric type", value=type(value).__name__)
+    else:
+        raise DataError("unsupported numeric type", value=type(value).__name__)
+    if not result.is_finite():
+        raise DataError("not a finite number", value=str(value))
+    return result
 
 
 class Dimension(Enum):

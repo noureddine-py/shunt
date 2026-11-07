@@ -88,3 +88,17 @@ def test_dimensions_are_distinct():
     assert Unit.KWH.dimension is Dimension.ENERGY
     assert Unit.KVA.dimension is Dimension.APPARENT_POWER
     assert Unit.KWH.is_energy and not Unit.KWH.is_power
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["NaN", "nan", "sNaN", "Infinity", "-inf", float("nan"), float("inf"), Decimal("NaN")],
+)
+def test_non_finite_numbers_are_refused_at_the_boundary(value):
+    with pytest.raises(DataError, match="not a finite number"):
+        to_decimal(value)
+
+
+def test_finite_spellings_still_parse():
+    assert to_decimal("1e3") == Decimal("1000")
+    assert to_decimal(" -0 ") == 0
