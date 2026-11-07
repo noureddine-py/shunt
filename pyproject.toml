@@ -25,6 +25,7 @@ dev = ["pytest>=7.0", "ruff==0.6.9", "mypy==1.13.0", "coverage[toml]>=7.4"]
 shunt = "shunt.cli.main:main"
 
 [tool.setuptools.packages.find]
+where = ["src"]
 include = ["shunt*"]
 
 [tool.setuptools.package-data]
@@ -65,6 +66,7 @@ skip_covered = true
 
 [tool.mypy]
 python_version = "3.10"
+mypy_path = "src"
 packages = ["shunt"]
 # The engine has no third-party dependencies, so nothing needs ignoring.
 warn_unused_ignores = true

@@ -14,20 +14,20 @@ coverage:
 	$(PYTHON) -m coverage report
 
 lint:
-	$(PYTHON) -m compileall -q shunt tests
-	$(PYTHON) -m ruff check shunt tests examples
+	$(PYTHON) -m compileall -q src tests
+	$(PYTHON) -m ruff check src tests examples
 
 typecheck:
 	$(PYTHON) -m mypy
 
 example:
-	PYTHONPATH=. $(PYTHON) examples/bill_a_month.py
+	PYTHONPATH=src $(PYTHON) examples/bill_a_month.py
 
 bill:
-	PYTHONPATH=. $(PYTHON) -m shunt --data $(SAMPLE) bill --from 2026-01-01 --to 2026-01-16
+	PYTHONPATH=src $(PYTHON) -m shunt --data $(SAMPLE) bill --from 2026-01-01 --to 2026-01-16
 
 feed:
-	PYTHONPATH=. $(PYTHON) examples/build_sample_feed.py
+	PYTHONPATH=src $(PYTHON) examples/build_sample_feed.py
 
 clean:
 	find . -name '__pycache__' -type d -prune -exec rm -rf {} +
