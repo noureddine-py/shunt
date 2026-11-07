@@ -35,7 +35,18 @@ RATE_PLACES = 6
 ROUNDING_MODES = {"half_even": ROUND_HALF_EVEN, "half_up": ROUND_HALF_UP}
 
 #: Minor-unit exponents for the currencies the engine knows about.
-_MINOR_UNITS = {"USD": 2, "EUR": 2, "GBP": 2, "CAD": 2, "AUD": 2, "JPY": 0}
+#: ISO 4217 minor units for the currencies that do not use two decimals.
+#: Anything not listed has two, like USD and EUR.
+_MINOR_UNITS = {
+    **dict.fromkeys(("BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"), 3),
+    **dict.fromkeys(
+        (
+            "BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW",
+            "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF",
+        ),
+        0,
+    ),
+}
 
 
 class RoundingMode:
@@ -156,7 +167,8 @@ class Money:
     def format(self, symbol: str = "") -> str:
         rounded = self.rounded()
         sign = "-" if rounded.amount < 0 else ""
-        body = f"{abs(rounded.amount):,.2f}" if Currency.of(self.currency).places else f"{abs(rounded.amount):,.0f}"
+        places = Currency.of(self.currency).places
+        body = f"{abs(rounded.amount):,.{places}f}"
         return f"{sign}{symbol}{body}" if symbol else f"{sign}{body} {self.currency}"
 
     def __str__(self) -> str:  # pragma: no cover - trivial
