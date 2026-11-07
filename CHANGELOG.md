@@ -21,6 +21,9 @@ tagged when a layer of the engine becomes usable on its own.
 * `NaN` and `Infinity` are refused in every numeric column. They parsed as
   `Decimal` and reached billing, where the first comparison raised
   `InvalidOperation` with no hint of the line.
+* Tariff rates and minimum-bill amounts are read as numbers by the ingest
+  layer, so a bad one is an `IngestError` naming its column and line; a bad
+  number inside a `blocks` entry was a bare `decimal.InvalidOperation`.
 
 ## 0.6.0
 

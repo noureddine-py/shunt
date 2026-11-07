@@ -162,6 +162,27 @@ class TestTariffs:
         with pytest.raises(IngestError):
             parse_blocks("500-0.10")
 
+    @pytest.mark.parametrize("spec", ["5OO:0.10|*:0.20", "500:0.1O|*:0.20", "500:|*:0.20", "500:nan|*:0.2"])
+    def test_a_number_in_a_block_that_does_not_parse_is_an_ingest_error(self, spec):
+        with pytest.raises(IngestError):
+            parse_blocks(spec)
+
+    def test_a_rate_that_is_not_a_number_names_its_column_and_line(self):
+        text = (
+            "tariff_code,effective_from,component_code,component_kind,rate\n"
+            "T,2026-01-01,SC,fixed,0.40\n"
+            "T,2026-01-01,EN,energy,0.1x\n"
+        )
+        with pytest.raises(IngestError) as caught:
+            parse_tariffs(text)
+        assert caught.value.context["column"] == "rate" and caught.value.context["line"] == 3
+
+    def test_minimum_bill_amounts_are_checked_like_rates(self):
+        text = "tariff_code,effective_from,component_code,component_kind,amount\nT,2026-01-01,MIN,minimum,ten\n"
+        with pytest.raises(IngestError) as caught:
+            parse_tariffs(text)
+        assert caught.value.context["column"] == "amount"
+
     def test_components_of_one_version_are_gathered(self):
         text = (
             "tariff_code,effective_from,component_code,component_kind,rate,basis,blocks\n"
