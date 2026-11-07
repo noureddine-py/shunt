@@ -9,7 +9,7 @@ works at full precision; rounding happens exactly once, here.
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
 from ..errors import BillingError
@@ -44,6 +44,9 @@ class ChargeLine:
     period: str | None = None
     quality: Quality = Quality.ACTUAL
     detail: tuple[str, ...] = field(default_factory=tuple)
+    #: Set on a line of a taxable kind that must not be taxed again, such as a
+    #: rebill adjustment whose amount already includes the original's tax.
+    tax_exempt: bool = False
 
     @property
     def is_credit(self) -> bool:
@@ -55,7 +58,7 @@ class ChargeLine:
 
     @property
     def is_taxable(self) -> bool:
-        return self.kind.is_taxable
+        return self.kind.is_taxable and not self.tax_exempt
 
     @property
     def is_estimated(self) -> bool:
@@ -64,18 +67,7 @@ class ChargeLine:
         return not self.quality.is_measured
 
     def with_sequence(self, sequence: int) -> ChargeLine:
-        return ChargeLine(
-            sequence=sequence,
-            code=self.code,
-            kind=self.kind,
-            description=self.description,
-            amount=self.amount,
-            quantity=self.quantity,
-            rate=self.rate,
-            period=self.period,
-            quality=self.quality,
-            detail=self.detail,
-        )
+        return replace(self, sequence=sequence)
 
     def describe(self) -> str:
         quantity = self.quantity.format() if self.quantity is not None else ""

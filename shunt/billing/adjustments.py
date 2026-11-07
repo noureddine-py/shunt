@@ -116,6 +116,7 @@ def adjustment_lines(
                 description=adjustment.description or adjustment.reason.label,
                 amount=adjustment.amount.rounded(rounding),
                 detail=(adjustment.reference,) if adjustment.reference else (),
+                tax_exempt=not adjustment.taxable,
             )
         )
     return tuple(lines)

@@ -313,3 +313,27 @@ class TestTaxBases:
         outcome = apply_taxes(lines, table, "DEFAULT", date(2026, 1, 1))
         amounts = {line.code: line.amount.amount for line in outcome.lines}
         assert amounts == {"STATE": Decimal("20.00"), "CITY": Decimal("22.00")}
+
+
+class TestAdjustmentTaxes:
+    def build(self, *adjustments):  # noqa: ANN002, ANN201
+        builder = InvoiceBuilder("A-1", PERIOD).add_rated([charge()])
+        builder.add_adjustments(list(adjustments))
+        builder.add_taxes(TaxTable([TaxRule("VAT", percent="10")]), "DEFAULT")
+        return builder.build()
+
+    def test_a_rebill_adjustment_is_not_taxed_a_second_time(self):
+        plain = self.build()
+        adjusted = self.build(Adjustment("REBILL", Money("11.00")))
+        tax = [line.amount for line in adjusted.lines if line.kind is ChargeKind.TAX]
+        assert tax == [line.amount for line in plain.lines if line.kind is ChargeKind.TAX]
+        assert adjusted.total - plain.total == Money("11.00")
+
+    def test_an_adjustment_marked_taxable_is_taxed(self):
+        plain = self.build()
+        adjusted = self.build(Adjustment("LATE", Money("10.00"), reason=AdjustmentReason.LATE_PAYMENT, taxable=True))
+        assert adjusted.total - plain.total == Money("11.00")
+
+    def test_renumbering_a_line_keeps_its_exemption(self):
+        line = adjustment_lines([Adjustment("REBILL", Money("1"))])[0]
+        assert line.tax_exempt and not line.with_sequence(9).is_taxable
