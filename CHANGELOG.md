@@ -42,6 +42,11 @@ tagged when a layer of the engine becomes usable on its own.
   each interval with zero, not the one before it, so a run that followed a
   non-zero reading was never reported; only a run at the very start of a
   series was.
+* `vee.capacity` turns energy into power using the series' own resolution
+  (it assumed 30 minutes when no channel was given, flagging an hourly series
+  at half the connection's rating), compares demand readings in kW directly
+  instead of dividing the limit by four on a 15-minute demand channel, scales
+  Wh and MWh channels, and leaves reactive channels alone.
 
 ## 0.6.0
 
