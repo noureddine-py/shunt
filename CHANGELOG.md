@@ -4,6 +4,13 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) loosely; a version is
 tagged when a layer of the engine becomes usable on its own.
 
+## Unreleased
+
+* Cross-file checks run by `load_feed` now reach `Feed.diagnostics`; an empty
+  log passed to `ReferenceData.validate` was being swapped for a new one, so
+  `validate` reported a clean feed whatever the reference data said. The
+  sample feed's tariffs now start before the agreements that use them.
+
 ## 0.6.0
 
 * Plain-text reports for invoices, data quality and settlement statements.

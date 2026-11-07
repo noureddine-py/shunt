@@ -80,9 +80,14 @@ class ReferenceData:
 
     # -- validation ---------------------------------------------------
     def validate(self, log: DiagnosticLog | None = None) -> DiagnosticLog:
-        """Check every reference that crosses a file boundary."""
+        """Check every reference that crosses a file boundary.
 
-        diagnostics = log or DiagnosticLog()
+        The findings go into ``log`` when one is given.  It is compared with
+        ``None`` rather than tested for truth: a log is falsy while it is
+        empty, which is exactly when a caller hands one in to be filled.
+        """
+
+        diagnostics = log if log is not None else DiagnosticLog()
         for meter in self.meters:
             if meter.site_id not in self.sites:
                 diagnostics.error(
