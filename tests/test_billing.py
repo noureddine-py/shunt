@@ -280,3 +280,36 @@ class TestRebill:
         reversal, recharge = cancel_and_rebill(original, corrected)
         assert reversal.amount.amount == Decimal("-100.00")
         assert recharge.amount.amount == Decimal("120.00")
+
+
+class TestTaxBases:
+    def test_a_scoped_levy_is_charged_only_on_the_lines_it_names(self):
+        lines = (
+            ChargeLine(1, "FIX", ChargeKind.FIXED, "fixed", Money(Decimal("100"), "USD")),
+            ChargeLine(2, "NRG", ChargeKind.ENERGY, "energy", Money(Decimal("200"), "USD")),
+        )
+        table = TaxTable(
+            [
+                TaxRule("VAT", percent="10"),
+                TaxRule("LEVY", percent="5", applies_to=(ChargeKind.ENERGY,)),
+            ]
+        )
+        outcome = apply_taxes(lines, table, "DEFAULT", date(2026, 1, 1))
+        amounts = {line.code: line.amount.amount for line in outcome.lines}
+        assert amounts == {"VAT": Decimal("30.00"), "LEVY": Decimal("10.00")}
+        assert outcome.base.amount == Decimal("300.00")
+
+    def test_a_compound_tax_adds_earlier_taxes_to_its_own_base(self):
+        lines = (
+            ChargeLine(1, "FIX", ChargeKind.FIXED, "fixed", Money(Decimal("100"), "USD")),
+            ChargeLine(2, "NRG", ChargeKind.ENERGY, "energy", Money(Decimal("200"), "USD")),
+        )
+        table = TaxTable(
+            [
+                TaxRule("STATE", percent="10", applies_to=(ChargeKind.ENERGY,)),
+                TaxRule("CITY", percent="10", applies_to=(ChargeKind.ENERGY,), compound=True),
+            ]
+        )
+        outcome = apply_taxes(lines, table, "DEFAULT", date(2026, 1, 1))
+        amounts = {line.code: line.amount.amount for line in outcome.lines}
+        assert amounts == {"STATE": Decimal("20.00"), "CITY": Decimal("22.00")}
