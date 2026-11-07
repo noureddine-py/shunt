@@ -1,7 +1,7 @@
 """Ingest: turning delimited text into validated domain objects."""
 
 from .catalog import DirectorySource, Feed, FeedSource, MappingSource, load_feed, missing_files
-from .commercial import parse_accounts, parse_agreements, parse_cycles, parse_network
+from .commercial import parse_accounts, parse_agreements, parse_cycles, parse_losses, parse_network
 from .parties import parse_channels, parse_meters, parse_sites
 from .readings import group_intervals, group_reads, parse_intervals, parse_reads, series_for_channel
 from .reference import ReferenceData, build_reference
@@ -31,6 +31,7 @@ __all__ = [
     "parse_cycles",
     "parse_holidays",
     "parse_intervals",
+    "parse_losses",
     "parse_meters",
     "parse_network",
     "parse_reads",
