@@ -7,7 +7,7 @@ import pytest
 from conftest import two_period_calendar
 
 from shunt.derive.demand import DemandResult
-from shunt.errors import RatingError, TariffError
+from shunt.errors import DataError, RatingError, TariffError
 from shunt.model.agreement import Agreement
 from shunt.model.quality import Quality
 from shunt.model.tariff import (
@@ -70,7 +70,7 @@ class TestCalendarLibrary:
         assert "TOU" in library and len(library) == 1
 
     def test_unknown_calendar_is_an_error(self):
-        with pytest.raises(Exception):
+        with pytest.raises(DataError, match="unknown calendar"):
             CalendarLibrary().require("NOPE")
 
     def test_backwards_ranges_are_refused(self):

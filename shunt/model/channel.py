@@ -44,13 +44,14 @@ class Channel:
                 channel=str(self.key),
                 digits=self.register_digits,
             )
-        if self.resolution_minutes is not None:
-            if self.resolution_minutes <= 0 or 1440 % self.resolution_minutes:
-                raise DataError(
-                    "channel resolution must divide a day evenly",
-                    channel=str(self.key),
-                    resolution_minutes=self.resolution_minutes,
-                )
+        if self.resolution_minutes is not None and (
+            self.resolution_minutes <= 0 or 1440 % self.resolution_minutes
+        ):
+            raise DataError(
+                "channel resolution must divide a day evenly",
+                channel=str(self.key),
+                resolution_minutes=self.resolution_minutes,
+            )
         object.__setattr__(self, "unit", self.unit or self.kind.unit)
         if self.unit.dimension is not self.kind.unit.dimension:
             raise DataError(

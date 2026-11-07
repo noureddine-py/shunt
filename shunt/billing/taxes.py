@@ -141,9 +141,9 @@ def apply_taxes(
     rules = table.rules_for(tax_zone, day)
     base = Money.zero(currency)
     for line in lines:
-        if any(rule.applies_to_kind(line.kind) for rule in rules) or not rules:
-            if line.is_taxable:
-                base = base + line.signed_amount
+        covered = not rules or any(rule.applies_to_kind(line.kind) for rule in rules)
+        if covered and line.is_taxable:
+            base = base + line.signed_amount
 
     tax_lines: list[ChargeLine] = []
     running = Money.zero(currency)
