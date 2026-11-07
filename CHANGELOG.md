@@ -10,6 +10,10 @@ tagged when a layer of the engine becomes usable on its own.
   log passed to `ReferenceData.validate` was being swapped for a new one, so
   `validate` reported a clean feed whatever the reference data said. The
   sample feed's tariffs now start before the agreements that use them.
+* Errors raised while loading a feed name the file, and errors raised by the
+  model while building a record name its line. Duplicate accounts, cycles and
+  agreements are refused by the reader, and every duplicate error lists the
+  lines the repeated identifier appears on.
 
 ## 0.6.0
 
