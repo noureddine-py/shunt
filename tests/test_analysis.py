@@ -103,6 +103,12 @@ class TestAnomaly:
     def test_too_few_days_reports_nothing(self, utc_zone):
         assert find_anomalies(daily_series(days=3), utc_zone).is_clean
 
+    def test_too_few_days_says_it_could_not_judge(self, utc_zone):
+        report = find_anomalies(daily_series(days=3), utc_zone)
+        assert not report.was_judged
+        assert "at least 7" in report.describe()
+        assert find_anomalies(daily_series(days=10), utc_zone).was_judged
+
     def test_a_day_off_a_flat_median_still_stands_out(self, utc_zone):
         built = shaped_days(10)
         built = built.replace_at(24 * 4 + 5, 99)
