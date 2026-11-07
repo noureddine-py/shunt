@@ -47,6 +47,8 @@ tagged when a layer of the engine becomes usable on its own.
   at half the connection's rating), compares demand readings in kW directly
   instead of dividing the limit by four on a 15-minute demand channel, scales
   Wh and MWh channels, and leaves reactive channels alone.
+* `vee.negative` no longer flags net channels, whose readings are negative
+  whenever the site exports.
 
 ## 0.6.0
 

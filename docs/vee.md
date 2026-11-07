@@ -22,7 +22,7 @@ interval cannot hide it from the next.
 | rule | flags | notes |
 |---|---|---|
 | `vee.missing` | intervals the head-end never sent | nothing to downgrade |
-| `vee.negative` | negative values on an import channel | export channels exempt |
+| `vee.negative` | negative values on an import channel | export and net channels exempt |
 | `vee.capacity` | intervals implying more kW than the connection can deliver | needs a declared capacity; energy is averaged over the interval, demand compared as read, reactive not checked |
 | `vee.spike` | values above a multiple of the local mean | export channels exempt: generation is zero half the day |
 | `vee.flatline` | runs of identical non-zero values | a stuck register |

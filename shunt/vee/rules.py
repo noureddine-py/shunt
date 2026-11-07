@@ -19,6 +19,7 @@ from decimal import Decimal
 
 from ..core.diagnostics import DiagnosticLog, Severity
 from ..model.channel import Channel
+from ..model.enums import Direction
 from ..model.quality import Quality
 from ..series.frame import IntervalSeries
 from ..units import Dimension, to_decimal
@@ -131,14 +132,19 @@ class MissingDataRule(ValidationRule):
 
 
 class NegativeValueRule(ValidationRule):
-    """Negative consumption on an import channel."""
+    """Negative consumption on an import channel.
+
+    Only an import channel is checked.  An export channel records generation,
+    and a net channel records import minus export, which is negative for
+    every interval a rooftop array out-produces the house.
+    """
 
     code = "vee.negative"
     message = "import channel recorded a negative value"
     severity = Severity.ERROR
 
     def check(self, series: IntervalSeries, context: ValidationContext) -> RuleOutcome:
-        if context.channel is not None and context.channel.is_export:
+        if context.channel is not None and context.channel.direction is not Direction.IMPORT:
             return self._outcome(())
         indices = [
             index
