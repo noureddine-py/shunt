@@ -48,6 +48,7 @@ class CliContext:
         return BillingOptions(
             config=self.config,
             taxes=self.taxes,
+            vee=self._vee_base(),
             demand_window_minutes=demand_window,
         )
 
@@ -72,9 +73,15 @@ class CliContext:
         bill was never computed from.  This is the one place they come from.
         """
 
+        return self._vee_base().for_channel(self.reference.channel(key))
+
+    def _vee_base(self):
+        """VEE settings before a channel is known; billing adds the channel itself."""
+
+        from ..vee.estimate import EstimationPolicy
         from ..vee.pipeline import VeeSettings
 
-        return VeeSettings().for_channel(self.reference.channel(key))
+        return VeeSettings(estimation=EstimationPolicy(zone=self.config.zone))
 
     def channel_series(self, key, start: date, end: date, clean: bool = True):
         """The series for one channel over a local date range."""

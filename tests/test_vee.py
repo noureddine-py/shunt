@@ -1,5 +1,6 @@
 """Validation, estimation and editing."""
 
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 import pytest
@@ -195,6 +196,44 @@ class TestEstimation:
         )
         result = estimate(built, policy, history)
         assert result.series.values[0] == Decimal(3)
+
+    @staticmethod
+    def _local_hours(zone, first_day, days):
+        """An hourly series whose every value is the local hour it starts in."""
+
+        start = zone.day_start(first_day)
+        end = zone.day_start(first_day + timedelta(days=days))
+        hours = int((end - start).total_seconds() // 3600)
+        values = [zone.to_wall(start + timedelta(hours=step)).hour for step in range(hours)]
+        return series(values, start=start)
+
+    @pytest.mark.parametrize("day", [date(2026, 3, 8), date(2026, 11, 1)])
+    def test_previous_day_copies_the_same_local_time_across_a_transition(self, eastern_zone, day):
+        built = self._local_hours(eastern_zone, day - timedelta(days=1), 2)
+        gap = built.index_of(eastern_zone.from_wall(datetime.combine(day, time(18))))
+        built = built.replace_at(gap, 0, Quality.MISSING)
+        policy = EstimationPolicy(method=EstimationMethod.PREVIOUS_DAY, zone=eastern_zone)
+        assert estimate(built, policy).series.values[gap] == Decimal(18)
+
+    def test_previous_day_in_utc_is_the_same_instant_a_day_earlier(self, eastern_zone):
+        built = self._local_hours(eastern_zone, date(2026, 3, 7), 2)
+        gap = built.index_of(eastern_zone.from_wall(datetime(2026, 3, 8, 18)))
+        built = built.replace_at(gap, 0, Quality.MISSING)
+        policy = EstimationPolicy(method=EstimationMethod.PREVIOUS_DAY)
+        assert estimate(built, policy).series.values[gap] == Decimal(17)
+
+    def test_profile_slots_are_local_times_of_day(self, eastern_zone):
+        history = self._local_hours(eastern_zone, date(2026, 3, 5), 3)
+        built = self._local_hours(eastern_zone, date(2026, 3, 9), 1)
+        built = built.with_values(built.values, [Quality.MISSING] * built.count)
+        policy = EstimationPolicy(
+            method=EstimationMethod.PROFILE,
+            fallback=EstimationMethod.NONE,
+            allow_edges=True,
+            zone=eastern_zone,
+        )
+        result = estimate(built, policy, history)
+        assert result.series.values == tuple(Decimal(hour) for hour in range(24))
 
     def test_no_estimation_leaves_everything_alone(self):
         policy = EstimationPolicy(method=EstimationMethod.NONE)
