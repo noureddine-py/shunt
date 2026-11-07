@@ -89,6 +89,9 @@ tagged when a layer of the engine becomes usable on its own.
   partly inside the series were scored on their partial totals, and the 23-
   and 25-hour days on theirs, so a flat load flagged the first day of any
   series not aligned to local midnight, and both transition days, every year.
+* When the median absolute deviation is zero, anomaly scores fall back to the
+  mean absolute deviation and the threshold still applies. Every day off the
+  median used to be flagged with a fixed score of 999, whatever the threshold.
 
 ## 0.6.0
 
