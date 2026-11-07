@@ -13,7 +13,7 @@ from datetime import date
 from decimal import Decimal
 
 from ..errors import SeriesError
-from ..series.aggregate import PeriodTotal, daily_totals
+from ..series.aggregate import group_by_day
 from ..series.frame import IntervalSeries
 from ..timeutil import TimeZoneSpec
 from ..units import to_decimal
@@ -93,54 +93,68 @@ class AnomalyReport:
 _CERTAIN = Decimal("999")
 
 
+_HOURS_PER_DAY = Decimal(24)
+
+
+def _comparable_days(series: IntervalSeries, zone: TimeZoneSpec) -> list[tuple[date, Decimal, Decimal]]:
+    """Every whole, complete local day: its total, and that total per 24 hours.
+
+    A day only partly inside the series (the first and last local days of a
+    UTC-aligned series, say) is not comparable with the others at all, and is
+    left out.  The two daylight-transition days are whole but 23 and 25 hours
+    long, so they are compared on a 24-hour footing; otherwise a flat
+    three-shift load flags the short day as low and the long day as high
+    every year.
+    """
+
+    days: list[tuple[date, Decimal, Decimal]] = []
+    step = int(series.resolution.total_seconds())
+    for day, window in group_by_day(series, zone):
+        length = int(zone.day_length(day).total_seconds())
+        if window.count * step != length or not window.is_complete():
+            continue
+        total = window.billable_total().value
+        days.append((day, total, total * _HOURS_PER_DAY * 3600 / Decimal(length)))
+    return days
+
+
 def find_anomalies(
     series: IntervalSeries,
     zone: TimeZoneSpec,
     threshold: object = "3.5",
     minimum_days: int = 7,
 ) -> AnomalyReport:
-    """Flag the daily totals that sit far from the median day.
+    """Flag the whole days whose consumption sits far from the median day.
 
     The score is the scaled deviation ``0.6745 * |x - median| / MAD``, which
     is the conventional normalisation that makes the threshold comparable to a
-    number of standard deviations for well-behaved data.
+    number of standard deviations for well-behaved data.  Days are compared
+    by consumption per 24 hours (see :func:`_comparable_days`); an anomaly
+    reports the day's actual total.
     """
 
     limit = to_decimal(threshold)
-    totals: list[PeriodTotal] = daily_totals(series, zone)
-    complete = [total for total in totals if total.mix.is_complete]
-    if len(complete) < minimum_days:
-        return AnomalyReport((), Decimal(0), Decimal(0), len(complete), limit)
+    days = _comparable_days(series, zone)
+    if len(days) < minimum_days:
+        return AnomalyReport((), Decimal(0), Decimal(0), len(days), limit)
 
-    values = [total.quantity.value for total in complete]
-    centre, deviation = median_absolute_deviation(values)
+    centre, deviation = median_absolute_deviation([rate for _, _, rate in days])
     if deviation == 0:
         # Every day sits on the median, so any day that does not is an outlier
         # by definition and the scaled score would divide by zero.
         flagged = tuple(
-            Anomaly(
-                day=date.fromisoformat(total.label),
-                value=total.quantity.value,
-                score=_CERTAIN,
-                direction="high" if total.quantity.value > centre else "low",
-            )
-            for total in complete
-            if total.quantity.value != centre
+            Anomaly(day=day, value=total, score=_CERTAIN, direction="high" if rate > centre else "low")
+            for day, total, rate in days
+            if rate != centre
         )
-        return AnomalyReport(flagged, centre, deviation, len(complete), limit)
+        return AnomalyReport(flagged, centre, deviation, len(days), limit)
 
     scale = Decimal("0.6745")
     anomalies: list[Anomaly] = []
-    for total in complete:
-        value = total.quantity.value
-        score = scale * abs(value - centre) / deviation
+    for day, total, rate in days:
+        score = scale * abs(rate - centre) / deviation
         if score > limit:
             anomalies.append(
-                Anomaly(
-                    day=date.fromisoformat(total.label),
-                    value=value,
-                    score=score,
-                    direction="high" if value > centre else "low",
-                )
+                Anomaly(day=day, value=total, score=score, direction="high" if rate > centre else "low")
             )
-    return AnomalyReport(tuple(anomalies), centre, deviation, len(complete), limit)
+    return AnomalyReport(tuple(anomalies), centre, deviation, len(days), limit)
