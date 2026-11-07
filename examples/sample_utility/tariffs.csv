@@ -5,17 +5,17 @@ RES-FLAT,Residential flat,residential,2019-01-01,2026-01-10,,USD,MIN,minimum,,,,
 RES-FLAT,Residential flat,residential,2026-01-10,,,USD,SC,fixed,0.4400,day,,,,,,,Daily service charge
 RES-FLAT,Residential flat,residential,2026-01-10,,,USD,EN,energy,0.1460,,,,,,,,Energy
 RES-FLAT,Residential flat,residential,2026-01-10,,,USD,MIN,minimum,,,,,,,,8.00,Minimum bill
-RES-TOU,Residential time of use,residential,2021-01-01,,TOU-RES,USD,SC,fixed,0.4600,day,,,,,,,Daily service charge
-RES-TOU,Residential time of use,residential,2021-01-01,,TOU-RES,USD,ON,energy,0.2410,,PEAK,,,,,,On-peak energy
-RES-TOU,Residential time of use,residential,2021-01-01,,TOU-RES,USD,OFF,energy,0.0985,,OFF,,,,,,Off-peak energy
-RES-TOU,Residential time of use,residential,2021-01-01,,TOU-RES,USD,FIT,credit,0.0650,,,,,,,,Export credit
-GS-BLOCK,General service block,small_commercial,2022-01-01,,,USD,SC,fixed,1.1000,day,,,,,,,Daily service charge
-GS-BLOCK,General service block,small_commercial,2022-01-01,,,USD,EN,block,,period,,500:0.1540|2000:0.1290|*:0.1120,,,,,Blocked energy
-GS-BLOCK,General service block,small_commercial,2022-01-01,,,USD,MIN,minimum,,,,,,,,45.00,Minimum bill
-IND-TOU,Industrial time of use,industrial,2020-01-01,,TOU-STD,USD,SC,fixed,12.5000,day,,,,,,,Daily service charge
-IND-TOU,Industrial time of use,industrial,2020-01-01,,TOU-STD,USD,ON,energy,0.1180,,PEAK,,,,,,On-peak energy
-IND-TOU,Industrial time of use,industrial,2020-01-01,,TOU-STD,USD,MID,energy,0.0890,,SHOULDER,,,,,,Shoulder energy
-IND-TOU,Industrial time of use,industrial,2020-01-01,,TOU-STD,USD,OFF,energy,0.0620,,OFF,,,,,,Off-peak energy
-IND-TOU,Industrial time of use,industrial,2020-01-01,,TOU-STD,USD,DEM,demand,14.7500,,,,80,25,,,Billing demand
-IND-TOU,Industrial time of use,industrial,2020-01-01,,TOU-STD,USD,PF,reactive,0.0450,,,,,,0.95,,Reactive energy
-IND-TOU,Industrial time of use,industrial,2020-01-01,,TOU-STD,USD,EXP,credit,0.0480,,,,,,,,Export credit
+RES-TOU,Residential time of use,residential,2018-01-01,,TOU-RES,USD,SC,fixed,0.4600,day,,,,,,,Daily service charge
+RES-TOU,Residential time of use,residential,2018-01-01,,TOU-RES,USD,ON,energy,0.2410,,PEAK,,,,,,On-peak energy
+RES-TOU,Residential time of use,residential,2018-01-01,,TOU-RES,USD,OFF,energy,0.0985,,OFF,,,,,,Off-peak energy
+RES-TOU,Residential time of use,residential,2018-01-01,,TOU-RES,USD,FIT,credit,0.0650,,,,,,,,Export credit
+GS-BLOCK,General service block,small_commercial,2021-01-01,,,USD,SC,fixed,1.1000,day,,,,,,,Daily service charge
+GS-BLOCK,General service block,small_commercial,2021-01-01,,,USD,EN,block,,period,,500:0.1540|2000:0.1290|*:0.1120,,,,,Blocked energy
+GS-BLOCK,General service block,small_commercial,2021-01-01,,,USD,MIN,minimum,,,,,,,,45.00,Minimum bill
+IND-TOU,Industrial time of use,industrial,2015-01-01,,TOU-STD,USD,SC,fixed,12.5000,day,,,,,,,Daily service charge
+IND-TOU,Industrial time of use,industrial,2015-01-01,,TOU-STD,USD,ON,energy,0.1180,,PEAK,,,,,,On-peak energy
+IND-TOU,Industrial time of use,industrial,2015-01-01,,TOU-STD,USD,MID,energy,0.0890,,SHOULDER,,,,,,Shoulder energy
+IND-TOU,Industrial time of use,industrial,2015-01-01,,TOU-STD,USD,OFF,energy,0.0620,,OFF,,,,,,Off-peak energy
+IND-TOU,Industrial time of use,industrial,2015-01-01,,TOU-STD,USD,DEM,demand,14.7500,,,,80,25,,,Billing demand
+IND-TOU,Industrial time of use,industrial,2015-01-01,,TOU-STD,USD,PF,reactive,0.0450,,,,,,0.95,,Reactive energy
+IND-TOU,Industrial time of use,industrial,2015-01-01,,TOU-STD,USD,EXP,credit,0.0480,,,,,,,,Export credit
