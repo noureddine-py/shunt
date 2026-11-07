@@ -96,6 +96,10 @@ tagged when a layer of the engine becomes usable on its own.
   percentile (it was reported at the 100th, so in its class's top decile).
   The `benchmark` command leaves out sites with no usable data in the period,
   which used to be ranked on their zeros, and exits 1 when none have any.
+* The command line writes errors to standard error rather than standard
+  output, and a `--month` outside the calendar (`0000-01`, `9999-12`) is a
+  one-line error instead of a `ValueError` traceback. `run` takes an
+  `errors` stream.
 
 ## 0.6.0
 
