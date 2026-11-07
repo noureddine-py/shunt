@@ -149,7 +149,7 @@ def shape_by_day_type(
 
     shapes: dict[DayType, LoadShape] = {}
     for day_type in DayType:
-        shape = average_shape(series, zone, keep=lambda day, wanted=day_type: classifier(day) is wanted)
+        shape = average_shape(series, zone, keep=_days_of(classifier, day_type))
         if shape.day_count:
             shapes[day_type] = LoadShape(
                 shape.resolution_minutes,
@@ -158,6 +158,15 @@ def shape_by_day_type(
                 day_type,
             )
     return shapes
+
+
+def _days_of(classifier: Callable[[date], DayType], wanted: DayType) -> Callable[[date], bool]:
+    """A filter for one kind of day, bound now rather than when it is called."""
+
+    def keep(day: date) -> bool:
+        return classifier(day) is wanted
+
+    return keep
 
 
 def shape_quality(series: IntervalSeries) -> Quality:

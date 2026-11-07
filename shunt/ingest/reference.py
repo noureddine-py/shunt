@@ -149,13 +149,13 @@ class ReferenceData:
                         agreement_id=agreement.agreement_id,
                         meter_id=meter_id,
                     )
-        for tariff in self.tariffs:
-            for version in tariff.versions:
+        for published in self.tariffs:
+            for version in published.versions:
                 if version.calendar_code and version.calendar_code not in self.calendars:
                     diagnostics.error(
                         "tariff.unknown_calendar",
                         "tariff version names a calendar that was not supplied",
-                        tariff_code=tariff.code,
+                        tariff_code=published.code,
                         calendar_code=version.calendar_code,
                     )
         for site in self.sites:
