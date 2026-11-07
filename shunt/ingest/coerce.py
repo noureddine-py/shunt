@@ -96,15 +96,26 @@ def field_text(row: Row, column: str, default: str | None = None) -> str:
 
 
 def field_decimal(row: Row, column: str, default: Decimal | None = None) -> Decimal:
+    """A number from one column; ``NaN`` and ``Infinity`` are refused.
+
+    :class:`~decimal.Decimal` parses both, and exports written by numerical
+    tools spell a missing reading ``nan``.  Letting one through would put a
+    value on the grid that every later comparison raises on, far from the
+    line that caused it.  A missing reading belongs in the quality column.
+    """
+
     raw = row.values.get(column, "").strip()
     if not raw:
         if default is None:
             raise _fail(row, column, "required number is empty", raw)
         return default
     try:
-        return to_decimal(raw)
+        value = to_decimal(raw)
     except DataError as exc:
         raise _fail(row, column, "not a number", raw) from exc
+    if not value.is_finite():
+        raise _fail(row, column, "not a finite number", raw)
+    return value
 
 
 def optional_decimal(row: Row, column: str) -> Decimal | None:
