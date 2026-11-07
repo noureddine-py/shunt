@@ -205,3 +205,31 @@ class TestLosses:
         assert loss_factor_for_site(on_feeder, model) == Decimal("1.03")
         assert loss_factor_for_site(elsewhere, model) == Decimal("1.10")
         assert loss_factor_for_site(elsewhere, None) == Decimal(1)
+
+
+class TestSameDayReads:
+    """Two reads on one day: the energy between them belongs to that day."""
+
+    def reads(self):  # noqa: ANN201
+        return [
+            read(date(2026, 1, 1), "100"),
+            read(date(2026, 1, 31), "400"),
+            read(date(2026, 1, 31), "410"),
+            read(date(2026, 2, 28), "700"),
+        ]
+
+    def test_no_energy_is_lost_when_a_period_boundary_follows_them(self):
+        spans = spans_from_reads(self.reads(), Channel("1", "M-1"))
+        january, january_quality = consumption_between(spans, date(2026, 1, 1), date(2026, 2, 1))
+        february, _ = consumption_between(spans, date(2026, 2, 1), date(2026, 3, 1))
+        assert (january + february).value == Decimal("600")
+        assert january_quality is not Quality.MISSING
+
+    def test_the_same_day_span_lands_wholly_on_its_day(self):
+        spans = spans_from_reads(self.reads(), Channel("1", "M-1"))
+        same_day = spans[1]
+        assert (same_day.days, same_day.covered_days) == (0, 1)
+        assert same_day.prorated_to(date(2026, 1, 31), date(2026, 2, 1)).value == Decimal("10")
+        assert same_day.prorated_to(date(2026, 2, 1), date(2026, 3, 1)).is_zero
+        whole, quality = consumption_between([same_day], date(2026, 1, 31), date(2026, 2, 1))
+        assert (whole.value, quality) == (Decimal("10"), Quality.ACTUAL)
