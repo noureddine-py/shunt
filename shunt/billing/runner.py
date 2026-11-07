@@ -21,7 +21,6 @@ from ..ingest.readings import series_for_channel
 from ..ingest.reference import ReferenceData
 from ..model.agreement import Agreement
 from ..model.enums import ChannelKind, Direction
-from ..model.quality import Quality
 from ..series.frame import IntervalSeries
 from ..series.ops import sum_series
 from ..series.quality import summarise

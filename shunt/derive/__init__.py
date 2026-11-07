@@ -1,7 +1,14 @@
 """Derivation: from readings to the determinants a tariff is priced on."""
 
 from .consumption import ConsumptionSpan, consumption_between, spans_from_reads, total_consumption
-from .demand import DemandResult, apply_ratchet, billing_demand, demand_by_period, measured_demand, peak_history
+from .demand import (
+    DemandResult,
+    apply_ratchet,
+    billing_demand,
+    demand_by_period,
+    measured_demand,
+    peak_history,
+)
 from .losses import LossResult, gross_up, gross_up_series, loss_factor_for_site
 from .netting import NetPosition, NettingPolicy, net_series, net_totals
 

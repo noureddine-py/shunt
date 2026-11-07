@@ -4,13 +4,20 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from conftest import series, two_period_calendar
 
 from shunt.core.identity import ChannelKey
 from shunt.derive.consumption import consumption_between, spans_from_reads, total_consumption
-from shunt.derive.demand import apply_ratchet, billing_demand, demand_by_period, measured_demand, peak_history
+from shunt.derive.demand import (
+    apply_ratchet,
+    billing_demand,
+    demand_by_period,
+    measured_demand,
+    peak_history,
+)
 from shunt.derive.losses import gross_up, gross_up_series, loss_factor_for_site
 from shunt.derive.netting import NettingPolicy, net_series, net_totals
-from shunt.errors import DataError, MeterError, RatingError, SettlementError, SeriesError
+from shunt.errors import DataError, MeterError, RatingError, SeriesError, SettlementError
 from shunt.model.channel import Channel
 from shunt.model.enums import ReadType, ServiceVoltage
 from shunt.model.network import Feeder, LossFactors, NetworkModel, Substation
@@ -18,8 +25,6 @@ from shunt.model.quality import Quality
 from shunt.model.reading import RegisterRead
 from shunt.model.site import Site
 from shunt.units import Quantity
-
-from conftest import instant, series, two_period_calendar
 
 KEY = ChannelKey.of("M-1", "1")
 

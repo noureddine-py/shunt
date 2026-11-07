@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass, field
-from typing import Callable, Sequence
+from typing import Sequence
 
 __all__ = ["CommandSpec", "COMMANDS", "build_parser", "command_names", "describe_commands"]
 

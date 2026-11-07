@@ -4,6 +4,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from conftest import two_period_calendar
 
 from shunt.derive.demand import DemandResult
 from shunt.errors import RatingError, TariffError
@@ -21,12 +22,17 @@ from shunt.model.tariff import (
     TariffVersion,
 )
 from shunt.money import Money, Rate
-from shunt.tariff.calendar import FLAT_PERIOD, CalendarLibrary, day_type_counts, flat_calendar, period_minutes, period_share
+from shunt.tariff.calendar import (
+    FLAT_PERIOD,
+    CalendarLibrary,
+    day_type_counts,
+    flat_calendar,
+    period_minutes,
+    period_share,
+)
 from shunt.tariff.engine import Determinants, RatingContext, rate_period, rate_version
 from shunt.tariff.schedule import RateSpan, TariffLibrary, spans_for, spans_for_agreement
 from shunt.units import Quantity, Unit
-
-from conftest import two_period_calendar
 
 
 def flat_version(rate="0.10", start=date(2026, 1, 1), end=None):

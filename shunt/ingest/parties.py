@@ -7,7 +7,14 @@ from typing import Sequence
 from ..core.textio import Row, read_records
 from ..errors import IngestError
 from ..model.channel import Channel
-from ..model.enums import ChannelKind, CustomerClass, Direction, MeterStatus, ProfileClass, ServiceVoltage
+from ..model.enums import (
+    ChannelKind,
+    CustomerClass,
+    Direction,
+    MeterStatus,
+    ProfileClass,
+    ServiceVoltage,
+)
 from ..model.meter import Meter
 from ..model.site import Site
 from ..units import Unit

@@ -6,8 +6,9 @@
 python -m pytest -q
 ```
 
-There are no third-party runtime dependencies and there will not be any. The
-only development dependency is pytest.
+There are no third-party runtime dependencies and there will not be any.
+Development tools are pinned in the `dev` extra: pytest, ruff for linting,
+mypy for type checking and coverage. `make lint` runs the linter.
 
 ## House style
 
