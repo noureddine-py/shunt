@@ -30,7 +30,7 @@ is the whole of January.
 | `determinants AGREEMENT` | the quantities a bill would be rated on | 0 |
 | `settle FEEDER --delivered KWH` | reconcile a feeder, listing sites with incomplete data | 1 if not publishable |
 | `shape SITE` | the average day of a site | 1 if no whole days |
-| `anomalies SITE` | days that do not look like the others | 0 |
+| `anomalies SITE` | whole local days that do not look like the others, compared per 24 hours so the daylight-transition days are not flagged for their length | 0 |
 | `benchmark` | rank sites against others of their class | 0 |
 
 An error inside the engine is printed as one line and exits 2. Pass `-v` to
