@@ -48,8 +48,17 @@ The residual has to go somewhere. Which sites carry it is a policy:
 * `profiled_only` — entirely on the profiled sites, on the argument that the
   interval-metered figures are the ones we trust.
 
-The allocation is computed so the parts add back to the residual exactly: the
-last site absorbs the rounding difference.
+On the consumption basis a site's weight is its metered energy; a site that
+exported more than it imported weighs nothing rather than a negative amount,
+which would hand it a share of the opposite sign and inflate everyone else's.
+If no site carries any weight (all idle, or no profiled sites on the
+profiled-only basis) the whole residual is left unallocated and the statement
+is not publishable.
+
+The allocation is computed so the parts add back to the residual exactly, on
+every basis and whatever its sign: the last site that carries a weight absorbs
+the rounding difference, so a site exempt from the residual never receives a
+sliver of it. A site listed twice, under any spelling of its id, is refused.
 
 ## Statements
 

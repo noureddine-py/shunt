@@ -65,6 +65,11 @@ tagged when a layer of the engine becomes usable on its own.
   and before and after values, diagnostics follow the order the edits were
   given rather than listing every applied edit before every rejected one, and
   the VEE report has an edits section.
+* Residual allocation gives the rounding difference to the last site that
+  carries a weight, not the last site: on the profiled-only basis a metered
+  site that came last was handed a share. A net-exporting site weighs zero on
+  the consumption basis instead of a negative amount, and a site listed twice
+  is refused.
 
 ## 0.6.0
 

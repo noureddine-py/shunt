@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import Enum
 
+from ..core.identity import normalise_id
 from ..errors import SettlementError
 from ..units import Quantity, Unit, to_decimal
 
@@ -86,7 +87,7 @@ class AllocationResult:
         return self.unallocated.is_zero
 
     def share_for(self, site_id: str) -> SiteShare | None:
-        wanted = site_id.strip().upper()
+        wanted = normalise_id(site_id, "site id")
         for share in self.shares:
             if share.site_id == wanted:
                 return share
@@ -107,45 +108,51 @@ def allocate_residual(
 ) -> AllocationResult:
     """Spread ``residual`` across sites according to ``basis``.
 
-    The weights are computed once and the last site absorbs the rounding
-    difference, so the allocated amounts always add back to the residual
-    exactly rather than to within a fraction of a kilowatt-hour.
+    The weights are computed once and the last site that carries a share
+    absorbs the rounding difference, so the allocated amounts always add
+    back to the residual exactly.  It has to be a site with a weight: on the
+    profiled-only basis a metered site that happened to come last would
+    otherwise be handed a sliver of a residual it is exempt from.
+
+    On the consumption basis a site's weight is its metered energy, and a
+    site that exported more than it imported has a weight of zero rather
+    than a negative one.  A negative weight would hand it a share of the
+    opposite sign and inflate everyone else's to compensate.
     """
 
     if not metered:
         raise SettlementError("no sites to allocate across")
-    profiled_set = {site.strip().upper() for site in profiled}
-    keys = [site.strip().upper() for site in metered]
+    profiled_set = {normalise_id(site, "site id") for site in profiled}
+    keys = [normalise_id(site, "site id") for site in metered]
+    repeated = sorted({key for key in keys if keys.count(key) > 1})
+    if repeated:
+        raise SettlementError("a site appears more than once in the allocation", site_ids=repeated)
 
     if basis is AllocationBasis.EQUAL:
-        weights = {key: Decimal(1) for key in keys}
+        weights = [Decimal(1) for _ in keys]
     elif basis is AllocationBasis.PROFILED_ONLY:
-        weights = {key: (Decimal(1) if key in profiled_set else Decimal(0)) for key in keys}
+        weights = [Decimal(1) if key in profiled_set else Decimal(0) for key in keys]
     else:
-        weights = {key: to_decimal(metered[site].value) for key, site in zip(keys, metered)}
+        weights = [max(to_decimal(quantity.value), Decimal(0)) for quantity in metered.values()]
 
-    total_weight = sum(weights.values(), Decimal(0))
+    total_weight = sum(weights, Decimal(0))
+    zero = Quantity.zero(residual.unit)
     if total_weight == 0:
-        zero = Quantity.zero(residual.unit)
-        shares = tuple(
-            SiteShare(key, metered[site], zero, key in profiled_set) for key, site in zip(keys, metered)
+        unshared = tuple(
+            SiteShare(key, quantity, zero, key in profiled_set) for key, quantity in zip(keys, metered.values())
         )
-        return AllocationResult(shares, residual, basis, residual)
+        return AllocationResult(unshared, residual, basis, residual)
 
+    last_weighted = max(index for index, weight in enumerate(weights) if weight > 0)
     shares: list[SiteShare] = []
     running = Decimal(0)
-    for index, (key, site) in enumerate(zip(keys, metered)):
-        if index == len(keys) - 1:
+    for index, (key, quantity) in enumerate(zip(keys, metered.values())):
+        if index == last_weighted:
             portion = residual.value - running
+        elif weights[index] == 0:
+            portion = Decimal(0)
         else:
-            portion = residual.value * weights[key] / total_weight
+            portion = residual.value * weights[index] / total_weight
             running += portion
-        shares.append(
-            SiteShare(
-                site_id=key,
-                metered=metered[site],
-                allocated=Quantity(portion, residual.unit),
-                profiled=key in profiled_set,
-            )
-        )
-    return AllocationResult(tuple(shares), residual, basis, Quantity.zero(residual.unit))
+        shares.append(SiteShare(key, quantity, Quantity(portion, residual.unit), key in profiled_set))
+    return AllocationResult(tuple(shares), residual, basis, zero)
