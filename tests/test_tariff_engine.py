@@ -1,6 +1,6 @@
 """Calendars, spans and the rating engine."""
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -31,6 +31,7 @@ from shunt.tariff.calendar import (
     period_share,
 )
 from shunt.tariff.engine import Determinants, RatingContext, rate_period, rate_version
+from shunt.tariff.proration import ProrationBasis
 from shunt.tariff.schedule import RateSpan, TariffLibrary, spans_for, spans_for_agreement
 from shunt.units import Quantity, Unit
 
@@ -323,3 +324,49 @@ class TestRateChangeMidPeriod:
     def test_a_share_outside_the_period_is_refused(self):
         with pytest.raises(RatingError, match="share of the period"):
             rate_version(flat_version(), Determinants.flat(31, Quantity("1")), share=Decimal("1.5"))
+
+
+class TestPerPeriodFixedCharge:
+    """A standing charge stated per billing period is billed once per period."""
+
+    @staticmethod
+    def version(start=date(2026, 1, 1), rate="30"):  # noqa: ANN001, ANN205
+        return TariffVersion(start, (FixedCharge("SC", rate=Rate(rate, per=Unit.NONE), basis="period"),))
+
+    def bill(self, spans, days, **context):  # noqa: ANN001, ANN003, ANN201
+        determinants = [Determinants.flat(count, Quantity("0")) for count in days]
+        return rate_period(spans, determinants, RatingContext(**context)).subtotal.rounded().amount
+
+    @pytest.mark.parametrize("days", [28, 30, 31])
+    def test_a_whole_period_costs_the_charge_whatever_its_length(self, days):
+        end = date(2026, 1, 1) + timedelta(days=days)
+        spans = [RateSpan(date(2026, 1, 1), end, self.version(), "T")]
+        assert self.bill(spans, [days], period_days=days) == Decimal("30.00")
+        assert self.bill(spans, [days]) == Decimal("30.00")
+
+    def test_a_rate_change_splits_the_charge_by_days(self):
+        spans = [
+            RateSpan(date(2026, 1, 1), date(2026, 1, 16), self.version(), "T"),
+            RateSpan(date(2026, 1, 16), date(2026, 2, 1), self.version(date(2026, 1, 16), "31"), "T"),
+        ]
+        # 15/31 of 30 plus 16/31 of 31.
+        assert self.bill(spans, [15, 16], period_days=31) == Decimal("30.52")
+
+    @pytest.mark.parametrize(
+        ("basis", "expected"),
+        [
+            (ProrationBasis.NONE, Decimal("30.00")),
+            (ProrationBasis.NOMINAL_DAYS, Decimal("20.00")),
+            (ProrationBasis.CALENDAR_DAYS, Decimal("19.35")),
+            (ProrationBasis.BILLING_PERIOD, Decimal("19.35")),
+        ],
+    )
+    def test_a_move_in_prorates_by_the_chosen_policy(self, basis, expected):
+        spans = [RateSpan(date(2026, 1, 12), date(2026, 2, 1), self.version(), "T")]
+        billed = self.bill(
+            spans, [20], period_days=31, period_start=date(2026, 1, 1), proration_basis=basis
+        )
+        assert billed == expected
+
+    def test_the_new_basis_parses_by_name(self):
+        assert ProrationBasis.parse("billing-period") is ProrationBasis.BILLING_PERIOD

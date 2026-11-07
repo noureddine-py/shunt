@@ -21,6 +21,7 @@ from ..units import to_decimal
 
 __all__ = [
     "ProrationBasis",
+    "month_length",
     "ProrationFactor",
     "factor_for",
     "prorate_amount",
@@ -36,6 +37,8 @@ class ProrationBasis(Enum):
     NONE = ("none", ("full", "whole"))
     NOMINAL_DAYS = ("nominal_days", ("thirty", "30"))
     CALENDAR_DAYS = ("calendar_days", ("actual", "month_length"))
+    #: Against the length of the billing period itself.
+    BILLING_PERIOD = ("billing_period", ("period", "period_days"))
 
     def __init__(self, label: str, aliases: tuple[str, ...]) -> None:
         self.label = label
@@ -90,10 +93,16 @@ def factor_for(
     if billed < 0:
         raise TariffError("range runs backwards", start=start.isoformat(), end=end.isoformat())
     if basis is ProrationBasis.CALENDAR_DAYS:
-        denominator = days_between(month_start(start), month_end(start)) + 1
+        denominator = month_length(start)
     else:
         denominator = nominal_days
     return ProrationFactor(billed, denominator, basis)
+
+
+def month_length(day: date) -> int:
+    """Days in the calendar month containing ``day``."""
+
+    return days_between(month_start(day), month_end(day)) + 1
 
 
 def prorate_amount(amount: Money, factor: ProrationFactor) -> Money:

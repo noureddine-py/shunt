@@ -25,6 +25,7 @@ from ..series.frame import IntervalSeries
 from ..series.ops import sum_series
 from ..series.quality import summarise
 from ..tariff.engine import RatingContext, rate_period
+from ..tariff.proration import ProrationBasis
 from ..tariff.schedule import spans_for_agreement
 from ..vee.pipeline import VeeSettings, run_vee
 from .determinants import SiteMeasurements, determinants_from_series, determinants_from_spans
@@ -48,6 +49,9 @@ class BillingOptions:
     due_days: int = 21
     #: Bill anyway when data is incomplete, marking the invoice estimated.
     allow_incomplete: bool = True
+    #: How a per-period fixed charge is prorated when an agreement covers only
+    #: part of a billing period. A fully covered period is always billed once.
+    proration_basis: ProrationBasis = ProrationBasis.NOMINAL_DAYS
 
     @property
     def zone(self):
@@ -234,6 +238,9 @@ def bill_agreement(
         nominal_days=account.cycle.nominal_days(),
         contract_demand_kw=agreement.contracted_demand_kw,
         ratchet_percent=agreement.ratchet_percent,
+        proration_basis=settings.proration_basis,
+        period_days=period.days,
+        period_start=period.start_on,
     )
     rated = rate_period(spans, determinants, context)
 
