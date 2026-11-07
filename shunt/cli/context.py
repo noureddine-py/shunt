@@ -35,6 +35,12 @@ class CliContext:
     taxes: TaxTable = field(default_factory=TaxTable)
     verbose: bool = False
     writer: Callable[[str], None] = print
+    #: ``"json"`` when the command should write a document, not a report.
+    output_format: str = "text"
+
+    @property
+    def wants_json(self) -> bool:
+        return self.output_format == "json"
 
     @property
     def reference(self):
@@ -131,6 +137,7 @@ def build_context(
     writer: Callable[[str], None] | None = None,
     stream: TextIO | None = None,
     encoding: str = "utf-8",
+    output_format: str = "text",
 ) -> CliContext:
     """Load a feed from ``data_dir`` and assemble the context around it."""
 
@@ -151,7 +158,7 @@ def build_context(
                 stream.write(text + "\n")
         else:
             writer = print
-    return CliContext(feed=feed, config=config, verbose=verbose, writer=writer)
+    return CliContext(feed=feed, config=config, verbose=verbose, writer=writer, output_format=output_format)
 
 
 def resolve_period(from_text: str | None, to_text: str | None, month: str | None) -> tuple[date, date]:
