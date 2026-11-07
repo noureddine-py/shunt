@@ -13,6 +13,7 @@ from ..model.enums import ReadType
 from ..model.quality import Quality
 from ..model.reading import IntervalRecord, RegisterRead
 from ..series.frame import IntervalSeries
+from ..timeutil import floor_to, format_instant
 from .coerce import (
     field_date,
     field_decimal,
@@ -82,26 +83,65 @@ def parse_intervals(
     the length is a property of the meter rather than of the reading.  When
     the column is absent the channel's configured resolution is used, and
     ``default_duration`` is the last resort.
+
+    Rows that cannot be laid on the channel's grid are refused here, where
+    the line is known, rather than when a series is built from them: two
+    rows for one interval (usually a file loaded twice, or local timestamps
+    repeating across an autumn transition), a length that is not the
+    channel's, and a start between two interval boundaries.
     """
 
     spec = spec_for("intervals")
     _, rows = read_records(text, required=spec.required)
     records: list[IntervalRecord] = []
+    first_line: dict[tuple[ChannelKey, datetime], int] = {}
     for row in rows:
         with located(row):
             key = ChannelKey.of(field_text(row, "meter_id"), field_text(row, "channel_id"))
-            fallback = (resolutions or {}).get(key, default_duration)
-            records.append(
-                IntervalRecord(
-                    key=key,
-                    start=field_instant(row, "start"),
-                    duration_minutes=field_int(row, "duration_minutes", fallback),
-                    value=field_decimal(row, "value"),
-                    quality=field_enum(row, "quality", Quality.parse, Quality.ACTUAL),
-                    source=field_text(row, "source", ""),
-                )
+            expected = (resolutions or {}).get(key)
+            record = IntervalRecord(
+                key=key,
+                start=field_instant(row, "start"),
+                duration_minutes=field_int(row, "duration_minutes", expected or default_duration),
+                value=field_decimal(row, "value"),
+                quality=field_enum(row, "quality", Quality.parse, Quality.ACTUAL),
+                source=field_text(row, "source", ""),
             )
+            _check_grid(record, expected)
+            marker = (key, record.start)
+            if marker in first_line:
+                raise IngestError(
+                    "two interval rows for the same channel and start",
+                    channel=str(key),
+                    start=format_instant(record.start),
+                    lines=[first_line[marker], row.line],
+                )
+            first_line[marker] = row.line
+            records.append(record)
     return tuple(records)
+
+
+def _check_grid(record: IntervalRecord, expected: int | None) -> None:
+    if expected is not None and record.duration_minutes != expected:
+        raise IngestError(
+            "interval length does not match the channel resolution",
+            channel=str(record.key),
+            expected=expected,
+            found=record.duration_minutes,
+        )
+    if 1440 % record.duration_minutes:
+        raise IngestError(
+            "interval length must divide a day evenly",
+            channel=str(record.key),
+            minutes=record.duration_minutes,
+        )
+    if floor_to(record.start, record.duration) != record.start:
+        raise IngestError(
+            "interval does not start on an interval boundary",
+            channel=str(record.key),
+            start=format_instant(record.start),
+            minutes=record.duration_minutes,
+        )
 
 
 def group_reads(reads: Iterable[RegisterRead]) -> dict[ChannelKey, tuple[RegisterRead, ...]]:

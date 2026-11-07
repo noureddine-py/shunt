@@ -99,7 +99,15 @@ the register, using the channel's `register_digits`.
 
 `intervals.csv` holds interval data. `duration_minutes` may be omitted, in
 which case the channel's `resolution_minutes` is used — most head-end exports
-do not state an interval length, because it is a property of the meter.
+do not state an interval length, because it is a property of the meter. When
+it is given it must match the channel's resolution.
+
+`start` is an ISO-8601 instant and must fall on an interval boundary (a
+30-minute channel starts on :00 or :30). A stamp without an offset is read as
+UTC. A feed written in local wall time without offsets cannot tell the two
+01:00 hours of an autumn transition apart; they arrive as two rows for one
+interval, and two rows for one channel and start are always refused, naming
+both lines, rather than added together.
 `quality` is `actual`, `estimated`, `edited`, `suspect` or `missing`. A value
 must be a finite number: `nan` or `inf`, which some export tools write for a
 reading they do not have, is refused with its line. Send the row with quality
