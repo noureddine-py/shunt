@@ -70,6 +70,10 @@ tagged when a layer of the engine becomes usable on its own.
   site that came last was handed a share. A net-exporting site weighs zero on
   the consumption basis instead of a negative amount, and a site listed twice
   is refused.
+* A reconciliation in which nothing was delivered but customers were metered
+  is out of tolerance, with an undefined residual share. The share used to be
+  reported as 0%, so such a statement was publishable. A negative delivered
+  figure is refused.
 
 ## 0.6.0
 
