@@ -12,6 +12,7 @@ from ..analysis.loadshape import average_shape
 from ..core.identity import normalise_id
 from ..errors import CliError
 from ..model.site import Site
+from ..report.jsondoc import render_json, statement_document
 from ..report.settlement import render_statement
 from ..report.table import Column, Table, key_values
 from ..settlement.statement import build_statement
@@ -67,7 +68,10 @@ def settle(context: CliContext, args: Namespace) -> int:
         tolerance=args.tolerance,
         data_gaps=gaps,
     )
-    context.emit(render_statement(statement))
+    if context.wants_json:
+        context.emit(render_json(statement_document(statement)))
+    else:
+        context.emit(render_statement(statement))
     return 0 if statement.is_publishable else 1
 
 

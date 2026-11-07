@@ -8,6 +8,13 @@ from ..billing.period import BillingPeriod
 from ..billing.runner import bill_agreement, run_billing
 from ..errors import BillingError, RatingError
 from ..report.invoice import render_invoice, render_invoice_list
+from ..report.jsondoc import (
+    diagnostics_document,
+    error_document,
+    invoice_document,
+    money_document,
+    render_json,
+)
 from ..report.quality import render_diagnostics
 from ..report.table import Column, Table
 from ..tariff.schedule import spans_for_agreement
@@ -27,6 +34,23 @@ def bill(context: CliContext, args: Namespace) -> int:
     period = _period(args)
     options = context.billing_options(getattr(args, "demand_window", 30))
     run = run_billing(context.feed, period, options)
+
+    if context.wants_json:
+        total = run.total()
+        context.emit(
+            render_json(
+                {
+                    "diagnostics": diagnostics_document(run.diagnostics)["diagnostics"],
+                    "invoices": [invoice_document(item) for item in run.invoices],
+                    "period": {"start_on": period.start_on, "end_on": period.end_on, "days": period.days},
+                    "skipped": [
+                        {"agreement_id": agreement_id, "reason": reason} for agreement_id, reason in run.skipped
+                    ],
+                    "total": money_document(total) if total is not None else None,
+                }
+            )
+        )
+        return 1 if run.skipped else 0
 
     if getattr(args, "detail", False):
         for item in run.invoices:
@@ -55,9 +79,12 @@ def invoice(context: CliContext, args: Namespace) -> int:
     try:
         document = bill_agreement(context.feed, agreement, period, options, log=context.diagnostics)
     except (BillingError, RatingError) as exc:
-        context.emit(f"could not bill {agreement.agreement_id}: {exc}")
+        if context.wants_json:
+            context.emit(render_json({"agreement_id": agreement.agreement_id, "error": error_document(exc)}))
+        else:
+            context.emit(f"could not bill {agreement.agreement_id}: {exc}")
         return 1
-    context.emit(render_invoice(document))
+    context.emit(render_json(invoice_document(document)) if context.wants_json else render_invoice(document))
     return 0
 
 

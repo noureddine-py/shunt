@@ -1,7 +1,8 @@
 # The command line
 
 ```
-shunt [--data DIR] [--encoding ENC] [--zone ZONE] [--currency CUR] [--resolution MIN] [-v] <command>
+shunt [--data DIR] [--encoding ENC] [--zone ZONE] [--currency CUR] [--resolution MIN]
+      [--format text|json] [-v] <command>
 ```
 
 `--data` is the feed directory (default `.`). `--encoding` is the text
@@ -36,6 +37,32 @@ is the whole of January.
 An error inside the engine is printed as one line on standard error, with the
 context that locates it, and exits 2. Pass `-v` to re-raise it with a
 traceback.
+
+## JSON output
+
+`--format json` makes `describe`, `validate`, `bill`, `invoice` and `settle`
+write one JSON document to standard output instead of a report; the exit codes
+are the same. Any other command refuses the flag with exit 2 rather than
+printing text a program would fail to parse.
+
+The documents are meant to be diffed and parsed:
+
+* keys are sorted, so the same inputs give the same bytes;
+* every figure is a string in plain notation (`"7775.67"`, `"0.138500"`),
+  because most JSON parsers would read a number as a binary float. Read them
+  back with `Decimal(text)`. Counts and line numbers are integers;
+* money is `{"amount": ..., "currency": ...}`, energy and power
+  `{"value": ..., "unit": ...}`, and figures keep their full precision, so the
+  shares of a settlement add back to its residual exactly;
+* dates are ISO 8601, and a missing value is `null`.
+
+An error is still one line on standard error, so standard output is either a
+whole document or empty.
+
+```sh
+python -m shunt --data examples/sample_utility --format json \
+    bill --month 2026-01 > january.json
+```
 
 ## Examples
 
