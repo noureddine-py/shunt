@@ -13,7 +13,6 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import TextIO
 
-from shunt.billing.taxes import TaxTable
 from shunt.core.config import DEFAULT_CONFIG, EngineConfig, lookup_zone
 from shunt.core.diagnostics import DiagnosticLog
 from shunt.core.errors import CliError
@@ -21,13 +20,14 @@ from shunt.core.identity import ChannelKey, normalise_id
 from shunt.core.timeutil import parse_date
 from shunt.domain.agreement import Agreement
 from shunt.domain.feed import Feed
+from shunt.engine.billing.taxes import TaxTable
+from shunt.engine.series.frame import IntervalSeries
+from shunt.engine.vee.estimate import EstimationPolicy
+from shunt.engine.vee.pipeline import VeeOutcome, VeeSettings
 from shunt.ingest.catalog import DirectorySource, load_feed
-from shunt.series.frame import IntervalSeries
 from shunt.services.billing import BillingOptions
 from shunt.services.metering import MeterReader
 from shunt.services.settlement import SettlementOptions
-from shunt.vee.estimate import EstimationPolicy
-from shunt.vee.pipeline import VeeOutcome, VeeSettings
 
 __all__ = ["CliContext", "build_context", "resolve_period"]
 

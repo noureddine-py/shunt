@@ -7,7 +7,7 @@ reads and settlement profiles all reduce to the same shape before they get
 here, which is why the same engine rates a domestic meter and a factory.
 
 A billing period may span more than one tariff version.  The caller asks for
-one :class:`RatingResult` per :class:`~shunt.tariff.schedule.RateSpan` and adds
+one :class:`RatingResult` per :class:`~shunt.engine.tariff.schedule.RateSpan` and adds
 them together, which is what :func:`rate_period` does.
 """
 
@@ -22,7 +22,6 @@ from shunt.core.errors import RatingError
 from shunt.core.money import Money
 from shunt.core.timeutil import TimeZoneSpec
 from shunt.core.units import Quantity, Unit, to_decimal
-from shunt.derive.demand import DemandResult, billing_demand
 from shunt.domain.calendar import FLAT_PERIOD
 from shunt.domain.enums import ChargeKind
 from shunt.domain.quality import Quality, worst
@@ -37,6 +36,7 @@ from shunt.domain.tariff import (
     ReactiveCharge,
     TariffVersion,
 )
+from shunt.engine.derive.demand import DemandResult, billing_demand
 
 from .components import (
     RatedCharge,

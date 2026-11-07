@@ -5,8 +5,14 @@ from decimal import Decimal
 
 import pytest
 
-from shunt.billing.adjustments import Adjustment, AdjustmentSet, adjustment_lines
-from shunt.billing.charges import (
+from shunt.core.errors import BillingError
+from shunt.core.money import Money, Rate
+from shunt.core.units import Quantity
+from shunt.domain.account import Account, BillingCycle
+from shunt.domain.enums import AdjustmentReason, ChargeKind, CycleKind
+from shunt.domain.quality import Quality
+from shunt.engine.billing.adjustments import Adjustment, AdjustmentSet, adjustment_lines
+from shunt.engine.billing.charges import (
     ChargeLine,
     energy_quantity,
     group_by_kind,
@@ -15,17 +21,16 @@ from shunt.billing.charges import (
     taxable_base,
     total_of,
 )
-from shunt.billing.invoice import Invoice, InvoiceBuilder, combined_total, invoice_number
-from shunt.billing.period import BillingPeriod, generate_periods, period_containing, periods_between
-from shunt.billing.rebill import cancel_and_rebill, rebill
-from shunt.billing.taxes import TaxRule, TaxTable, apply_taxes
-from shunt.core.errors import BillingError
-from shunt.core.money import Money, Rate
-from shunt.core.units import Quantity
-from shunt.domain.account import Account, BillingCycle
-from shunt.domain.enums import AdjustmentReason, ChargeKind, CycleKind
-from shunt.domain.quality import Quality
-from shunt.tariff.components import RatedCharge
+from shunt.engine.billing.invoice import Invoice, InvoiceBuilder, combined_total, invoice_number
+from shunt.engine.billing.period import (
+    BillingPeriod,
+    generate_periods,
+    period_containing,
+    periods_between,
+)
+from shunt.engine.billing.rebill import cancel_and_rebill, rebill
+from shunt.engine.billing.taxes import TaxRule, TaxTable, apply_taxes
+from shunt.engine.tariff.components import RatedCharge
 
 PERIOD = BillingPeriod(date(2026, 1, 1), date(2026, 2, 1))
 

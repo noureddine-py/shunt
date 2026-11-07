@@ -7,15 +7,15 @@ from conftest import instant, series
 
 from shunt.core.errors import SeriesError
 from shunt.domain.quality import Quality
-from shunt.series.frame import IntervalSeries
-from shunt.series.gaps import (
+from shunt.engine.series.frame import IntervalSeries
+from shunt.engine.series.gaps import (
     coverage_ratio,
     find_gaps,
     gap_minutes,
     has_gap_longer_than,
     longest_gap,
 )
-from shunt.series.quality import (
+from shunt.engine.series.quality import (
     billable_fraction,
     downgrade,
     estimated_share,

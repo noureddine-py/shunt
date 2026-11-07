@@ -9,7 +9,6 @@ from conftest import two_period_calendar
 from shunt.core.errors import DataError, RatingError, TariffError
 from shunt.core.money import Money, Rate
 from shunt.core.units import Quantity, Unit
-from shunt.derive.demand import DemandResult
 from shunt.domain.agreement import Agreement
 from shunt.domain.calendar import FLAT_PERIOD, CalendarLibrary, flat_calendar
 from shunt.domain.quality import Quality
@@ -25,10 +24,11 @@ from shunt.domain.tariff import (
     TariffLibrary,
     TariffVersion,
 )
-from shunt.tariff.calendar import day_type_counts, period_minutes, period_share
-from shunt.tariff.engine import Determinants, RatingContext, rate_period, rate_version
-from shunt.tariff.proration import ProrationBasis
-from shunt.tariff.schedule import RateSpan, spans_for, spans_for_agreement
+from shunt.engine.derive.demand import DemandResult
+from shunt.engine.tariff.calendar import day_type_counts, period_minutes, period_share
+from shunt.engine.tariff.engine import Determinants, RatingContext, rate_period, rate_version
+from shunt.engine.tariff.proration import ProrationBasis
+from shunt.engine.tariff.schedule import RateSpan, spans_for, spans_for_agreement
 
 
 def flat_version(rate="0.10", start=date(2026, 1, 1), end=None):
@@ -279,7 +279,7 @@ class TestRateChangeMidPeriod:
         ]
 
     def test_demand_is_prorated_across_the_spans_not_charged_per_span(self):
-        from shunt.derive.demand import DemandResult
+        from shunt.engine.derive.demand import DemandResult
 
         peak = DemandResult(Decimal("100"), Decimal("100"))
         spans = self.split(lambda: DemandCharge("DEM", rate=Rate("10", per=Unit.KW)))
@@ -306,7 +306,7 @@ class TestRateChangeMidPeriod:
         assert split.subtotal.rounded().amount == Decimal("70.00")
 
     def test_a_single_span_is_rated_exactly_as_before(self):
-        from shunt.derive.demand import DemandResult
+        from shunt.engine.derive.demand import DemandResult
 
         version = TariffVersion(date(2026, 1, 1), (DemandCharge("DEM", rate=Rate("10", per=Unit.KW)),))
         result = rate_period(

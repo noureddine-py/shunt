@@ -8,7 +8,7 @@ from conftest import daily_series, instant, series, two_period_calendar
 
 from shunt.core.errors import SeriesError
 from shunt.domain.quality import Quality
-from shunt.series.aggregate import (
+from shunt.engine.series.aggregate import (
     coincident_demand,
     daily_totals,
     group_by_day,
@@ -22,7 +22,7 @@ from shunt.series.aggregate import (
     totals_by_day_type,
     totals_by_period,
 )
-from shunt.series.frame import IntervalSeries
+from shunt.engine.series.frame import IntervalSeries
 
 UTC = timezone.utc
 

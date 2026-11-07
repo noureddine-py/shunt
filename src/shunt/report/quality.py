@@ -5,10 +5,10 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 
 from shunt.core.diagnostics import DiagnosticLog, Severity
-from shunt.series.frame import IntervalSeries
-from shunt.series.gaps import find_gaps
-from shunt.series.quality import QualityReport, summarise
-from shunt.vee.pipeline import VeeOutcome
+from shunt.engine.series.frame import IntervalSeries
+from shunt.engine.series.gaps import find_gaps
+from shunt.engine.series.quality import QualityReport, summarise
+from shunt.engine.vee.pipeline import VeeOutcome
 
 from .table import Column, Table, key_values
 

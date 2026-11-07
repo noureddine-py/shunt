@@ -19,7 +19,7 @@ from shunt.core.identity import ChannelKey
 from shunt.core.timeutil import UTC
 from shunt.core.units import to_decimal
 from shunt.domain.quality import Quality
-from shunt.series.frame import IntervalSeries
+from shunt.engine.series.frame import IntervalSeries
 
 __all__ = ["Edit", "EditLog", "AppliedEdit", "EditResult", "apply_edits"]
 

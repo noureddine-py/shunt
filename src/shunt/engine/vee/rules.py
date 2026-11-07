@@ -22,7 +22,7 @@ from shunt.core.units import Dimension, to_decimal
 from shunt.domain.channel import Channel
 from shunt.domain.enums import Direction
 from shunt.domain.quality import Quality
-from shunt.series.frame import IntervalSeries
+from shunt.engine.series.frame import IntervalSeries
 
 __all__ = [
     "ValidationContext",

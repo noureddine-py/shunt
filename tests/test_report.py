@@ -7,14 +7,19 @@ from decimal import Decimal
 import pytest
 from conftest import channel_key, instant, series
 
-from shunt.billing.invoice import InvoiceBuilder
-from shunt.billing.period import BillingPeriod
 from shunt.core.diagnostics import DiagnosticLog, Severity
 from shunt.core.errors import ShuntError
 from shunt.core.money import Money, Rate
 from shunt.core.units import Quantity
 from shunt.domain.enums import ChargeKind
 from shunt.domain.quality import Quality
+from shunt.engine.billing.invoice import InvoiceBuilder
+from shunt.engine.billing.period import BillingPeriod
+from shunt.engine.series.quality import summarise
+from shunt.engine.settlement.statement import build_statement
+from shunt.engine.tariff.components import RatedCharge
+from shunt.engine.vee.edits import Edit
+from shunt.engine.vee.pipeline import run_vee
 from shunt.report.invoice import (
     charge_breakdown,
     render_invoice,
@@ -32,11 +37,6 @@ from shunt.report.quality import (
 )
 from shunt.report.settlement import render_allocation, render_statement, render_statement_summary
 from shunt.report.table import Column, Table, format_decimal, key_values, render_table, rule
-from shunt.series.quality import summarise
-from shunt.settlement.statement import build_statement
-from shunt.tariff.components import RatedCharge
-from shunt.vee.edits import Edit
-from shunt.vee.pipeline import run_vee
 
 PERIOD = BillingPeriod(date(2026, 1, 1), date(2026, 2, 1))
 

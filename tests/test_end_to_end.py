@@ -10,16 +10,16 @@ from decimal import Decimal
 
 import pytest
 
-from shunt.analysis.coincidence import coincidence_report
-from shunt.billing.period import BillingPeriod
-from shunt.billing.rebill import rebill
-from shunt.billing.taxes import TaxRule, TaxTable
 from shunt.core.config import EngineConfig, lookup_zone
 from shunt.core.units import Quantity
 from shunt.domain.enums import ChargeKind
+from shunt.engine.analysis.coincidence import coincidence_report
+from shunt.engine.billing.period import BillingPeriod
+from shunt.engine.billing.rebill import rebill
+from shunt.engine.billing.taxes import TaxRule, TaxTable
+from shunt.engine.settlement.statement import build_statement
 from shunt.report.invoice import render_invoice
 from shunt.services.billing import BillingOptions, bill_agreement, run_billing
-from shunt.settlement.statement import build_statement
 
 PERIOD = BillingPeriod(date(2026, 1, 1), date(2026, 1, 16))
 OPTIONS = BillingOptions(config=EngineConfig(zone=lookup_zone("UTC")))

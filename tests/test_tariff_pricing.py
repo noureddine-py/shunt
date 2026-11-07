@@ -19,8 +19,8 @@ from shunt.domain.tariff import (
     MinimumCharge,
     ReactiveCharge,
 )
-from shunt.tariff.blocks import block_amounts, effective_rate, split_into_blocks
-from shunt.tariff.components import (
+from shunt.engine.tariff.blocks import block_amounts, effective_rate, split_into_blocks
+from shunt.engine.tariff.components import (
     apply_minimum,
     excess_reactive,
     power_factor,
@@ -31,7 +31,7 @@ from shunt.tariff.components import (
     price_fixed,
     price_reactive,
 )
-from shunt.tariff.proration import (
+from shunt.engine.tariff.proration import (
     ProrationBasis,
     ProrationFactor,
     daily_amount,

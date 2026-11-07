@@ -1,8 +1,12 @@
-"""The import direction CONTRIBUTING.md promises, checked on every module.
+"""The dependency graph CONTRIBUTING.md describes, checked on every module.
 
-Each package may import the packages before it in ``LAYERS``, never one after
-it.  ``core`` is the foundation: errors, units, money, time and configuration. Function-level imports
-count too: a local import is not a way around a cycle.
+A *unit* is a top-level package of :mod:`shunt`, or one package of the
+engine.  ``DEPENDS_ON`` declares the units each may import directly; it may
+also import whatever those may, transitively.  Anything else is refused,
+function-level imports included: a local import is not a way around a cycle.
+
+The graph is declared rather than inferred so that a new dependency is a
+decision someone makes in review, not something that happens.
 """
 
 from __future__ import annotations
@@ -14,80 +18,159 @@ import pytest
 
 import shunt
 
-LAYERS = (
-    "core",
-    "domain",
-    "series",
-    "derive",
-    "tariff",
-    "ingest",
-    "vee",
-    "billing",
-    "settlement",
-    "analysis",
-    "services",
-    "report",
-    "cli",
-)
-RANK = {name: index for index, name in enumerate(LAYERS)}
+DEPENDS_ON: dict[str, frozenset[str]] = {
+    # the foundation and the nouns
+    "core": frozenset(),
+    "domain": frozenset({"core"}),
+    # the engine: pure computation over domain objects and series
+    "engine": frozenset(),
+    "engine.series": frozenset({"domain"}),
+    "engine.vee": frozenset({"engine.series"}),
+    "engine.derive": frozenset({"engine.series"}),
+    "engine.tariff": frozenset({"engine.derive"}),
+    "engine.billing": frozenset({"engine.tariff"}),
+    "engine.settlement": frozenset({"engine.series"}),
+    "engine.analysis": frozenset({"engine.settlement"}),
+    # use cases: the engine run over a feed
+    "services": frozenset({"engine.billing", "engine.vee", "engine.settlement"}),
+    # adapters: files in, text out, the command line on top
+    "ingest": frozenset({"domain"}),
+    "report": frozenset({"engine.billing", "engine.vee", "engine.settlement"}),
+    "cli": frozenset({"services", "ingest", "report", "engine.analysis"}),
+}
+
+#: What the engine must never reach, however the graph is edited.
+OUTSIDE_THE_ENGINE = frozenset({"services", "ingest", "report", "cli"})
+
 ROOT = Path(shunt.__file__).parent
 ENTRY_POINTS = {"__init__.py", "__main__.py"}
+NESTED = {"engine"}
 
 
-def imported_packages(path: Path) -> list[tuple[int, str]]:
-    """The top-level shunt packages ``path`` imports, with line numbers."""
+def reachable(unit: str) -> frozenset[str]:
+    """Every unit ``unit`` may import: its declared edges, followed through."""
 
-    relative = path.relative_to(ROOT).parts
+    seen: set[str] = set()
+    pending = list(DEPENDS_ON[unit])
+    while pending:
+        current = pending.pop()
+        if current not in seen:
+            seen.add(current)
+            pending.extend(DEPENDS_ON[current])
+    return frozenset(seen)
+
+
+def unit_of(dotted: str) -> str | None:
+    """The unit a ``shunt.x.y`` module name belongs to; ``None`` for the root."""
+
+    parts = dotted.split(".")
+    if parts[0] != "shunt" or len(parts) < 2 or parts[1] in ("__init__", "__main__"):
+        return None
+    if parts[1] in NESTED and len(parts) > 2:
+        return f"{parts[1]}.{parts[2]}"
+    return parts[1]
+
+
+def module_name(path: Path) -> tuple[str, bool]:
+    relative = path.relative_to(ROOT).with_suffix("").parts
+    is_package = relative[-1] == "__init__"
+    parts = relative[:-1] if is_package else relative
+    return ".".join(("shunt", *parts)), is_package
+
+
+def imported_modules(path: Path) -> list[tuple[int, str]]:
+    """The shunt modules ``path`` imports, with line numbers."""
+
+    own, is_package = module_name(path)
+    package = own.split(".") if is_package else own.split(".")[:-1]
     found: list[tuple[int, str]] = []
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         if isinstance(node, ast.Import):
-            names = [alias.name for alias in node.names]
+            found.extend((node.lineno, alias.name) for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
             if node.level == 0:
-                names = [node.module or ""]
+                found.append((node.lineno, node.module or ""))
+                continue
+            base = package[: len(package) - (node.level - 1)]
+            if node.module:
+                found.append((node.lineno, ".".join([*base, node.module])))
             else:
-                # Resolve "from ..x import y" against this module's package.
-                package = list(relative[:-1])
-                package = package[: len(package) - (node.level - 1)]
-                module = (node.module or "").split(".") if node.module else []
-                names = [".".join(["shunt", *package, *module])]
-                if not package and not module:
-                    names = [f"shunt.{alias.name}" for alias in node.names]
-        else:
-            continue
-        for name in names:
-            parts = name.split(".")
-            if parts[0] == "shunt" and len(parts) > 1 and parts[1] in RANK:
-                found.append((node.lineno, parts[1]))
-    return found
+                found.extend((node.lineno, ".".join([*base, alias.name])) for alias in node.names)
+    return [(line, name) for line, name in found if name == "shunt" or name.startswith("shunt.")]
+
+
+def forbidden_imports(path: Path) -> list[tuple[int, str]]:
+    own = unit_of(module_name(path)[0])
+    if own is None:
+        return []
+    allowed = reachable(own) | {own}
+    return [(line, name) for line, name in imported_modules(path) if unit_of(name) not in allowed]
 
 
 MODULES = sorted(ROOT.rglob("*.py"))
 
 
 @pytest.mark.parametrize("path", MODULES, ids=lambda path: str(path.relative_to(ROOT)))
-def test_imports_only_go_down_the_stack(path: Path) -> None:
-    relative = path.relative_to(ROOT).parts
-    if len(relative) == 1:
-        if path.name in ENTRY_POINTS:
-            return
-        upward = imported_packages(path)
-        assert not upward, f"foundation module {path.name} imports packages: {upward}"
+def test_imports_follow_the_declared_graph(path: Path) -> None:
+    if path.parent == ROOT:
+        assert path.name in ENTRY_POINTS, f"{path.name} belongs in a package, not at the top of shunt"
         return
-    own = relative[0]
-    upward = [(line, name) for line, name in imported_packages(path) if RANK[name] > RANK[own]]
-    assert not upward, f"{own} must not import later layers: {upward}"
+    bad = forbidden_imports(path)
+    own = unit_of(module_name(path)[0])
+    assert not bad, f"{own} may not import {bad}; it may import {sorted(reachable(own or ''))}"
 
 
-def test_every_package_has_a_place_in_the_stack() -> None:
-    packages = {item.name for item in ROOT.iterdir() if (item / "__init__.py").exists()}
-    assert packages == set(LAYERS), "add new packages to LAYERS and to CONTRIBUTING.md"
+def test_every_package_has_a_place_in_the_graph() -> None:
+    found = set()
+    for init in ROOT.rglob("__init__.py"):
+        unit = unit_of(module_name(init)[0])
+        if unit is not None:
+            found.add(unit)
+    assert found == set(DEPENDS_ON), "add new packages to DEPENDS_ON and to CONTRIBUTING.md"
 
 
-def test_the_checker_catches_an_upward_import(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_graph_has_no_cycles() -> None:
+    cyclic = [unit for unit in DEPENDS_ON if unit in reachable(unit)]
+    assert not cyclic
+
+
+def test_the_engine_never_reaches_a_use_case_or_an_adapter() -> None:
+    for unit in DEPENDS_ON:
+        if unit.startswith("engine"):
+            assert not reachable(unit) & OUTSIDE_THE_ENGINE, unit
+
+
+def test_every_declared_dependency_is_needed() -> None:
+    # A declared edge no import needs is a door left open: take it out until
+    # a change needs it, and let that change say so.  An edge is needed when
+    # some import of the unit can only be reached through it.
+    used: dict[str, set[str]] = {unit: set() for unit in DEPENDS_ON}
+    for path in MODULES:
+        own = unit_of(module_name(path)[0])
+        if own is None:
+            continue
+        for _, name in imported_modules(path):
+            target = unit_of(name)
+            if target is not None and target != own:
+                used[own].add(target)
+    unneeded = {}
+    for unit, edges in DEPENDS_ON.items():
+        for edge in edges:
+            others = set().union(*({other} | reachable(other) for other in edges - {edge}))
+            if not (used[unit] & ({edge} | reachable(edge))) - others:
+                unneeded.setdefault(unit, []).append(edge)
+    assert not unneeded
+
+
+def test_the_checker_catches_an_import_the_graph_does_not_allow(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     fake = tmp_path / "shunt"
-    (fake / "core").mkdir(parents=True)
-    module = fake / "core" / "bad.py"
-    module.write_text("from ..billing.invoice import Invoice\n", encoding="utf-8")
+    (fake / "engine" / "series").mkdir(parents=True)
+    module = fake / "engine" / "series" / "bad.py"
+    module.write_text(
+        "from shunt.services.billing import run_billing\nfrom .frame import IntervalSeries\n",
+        encoding="utf-8",
+    )
     monkeypatch.setattr(__import__(__name__), "ROOT", fake)
-    assert imported_packages(module) == [(1, "billing")]
+    assert forbidden_imports(module) == [(1, "shunt.services.billing")]

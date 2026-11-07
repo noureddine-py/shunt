@@ -11,7 +11,7 @@ from shunt.core.identity import ChannelKey
 from shunt.core.units import Unit
 from shunt.domain.quality import Quality
 from shunt.domain.reading import IntervalRecord
-from shunt.series.frame import IntervalSeries
+from shunt.engine.series.frame import IntervalSeries
 
 UTC = timezone.utc
 

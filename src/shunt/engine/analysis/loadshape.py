@@ -18,9 +18,9 @@ from shunt.core.errors import SeriesError
 from shunt.core.timeutil import TimeZoneSpec
 from shunt.domain.enums import DayType
 from shunt.domain.quality import Quality
-from shunt.series.aggregate import group_by_day
-from shunt.series.frame import IntervalSeries
-from shunt.settlement.profile import LoadProfile
+from shunt.engine.series.aggregate import group_by_day
+from shunt.engine.series.frame import IntervalSeries
+from shunt.engine.settlement.profile import LoadProfile
 
 __all__ = ["LoadShape", "average_shape", "shape_by_day_type"]
 

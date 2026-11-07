@@ -16,7 +16,7 @@ from shunt.core.units import Quantity, to_decimal
 from shunt.domain.enums import ServiceVoltage
 from shunt.domain.network import NetworkModel
 from shunt.domain.site import Site
-from shunt.series.frame import IntervalSeries
+from shunt.engine.series.frame import IntervalSeries
 
 __all__ = ["LossResult", "loss_factor_for_site", "gross_up", "gross_up_series", "loss_energy"]
 

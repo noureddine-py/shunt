@@ -26,8 +26,8 @@ from shunt.core.timeutil import TimeZoneSpec
 from shunt.core.units import Quantity, Unit, to_decimal
 from shunt.domain.calendar import TouCalendar
 from shunt.domain.quality import Quality
-from shunt.series.aggregate import peak_demand, rolling_demand
-from shunt.series.frame import IntervalSeries
+from shunt.engine.series.aggregate import peak_demand, rolling_demand
+from shunt.engine.series.frame import IntervalSeries
 
 __all__ = [
     "DemandResult",

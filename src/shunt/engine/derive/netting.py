@@ -16,8 +16,8 @@ from enum import Enum
 from shunt.core.errors import DataError, SeriesError
 from shunt.core.units import Quantity, Unit
 from shunt.domain.quality import Quality
-from shunt.series.frame import IntervalSeries
-from shunt.series.ops import align
+from shunt.engine.series.frame import IntervalSeries
+from shunt.engine.series.ops import align
 
 __all__ = ["NettingPolicy", "NetPosition", "net_series", "net_totals"]
 

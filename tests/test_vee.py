@@ -12,10 +12,10 @@ from shunt.core.units import Unit
 from shunt.domain.channel import Channel
 from shunt.domain.enums import ChannelKind, Direction
 from shunt.domain.quality import Quality
-from shunt.vee.edits import Edit, EditLog, apply_edits
-from shunt.vee.estimate import EstimationMethod, EstimationPolicy, estimate
-from shunt.vee.pipeline import VeeSettings, run_vee
-from shunt.vee.rules import (
+from shunt.engine.vee.edits import Edit, EditLog, apply_edits
+from shunt.engine.vee.estimate import EstimationMethod, EstimationPolicy, estimate
+from shunt.engine.vee.pipeline import VeeSettings, run_vee
+from shunt.engine.vee.rules import (
     CapacityRule,
     FlatlineRule,
     MissingDataRule,

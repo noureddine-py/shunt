@@ -1,6 +1,6 @@
 """Charge lines: what appears on an invoice.
 
-A :class:`ChargeLine` is a :class:`~shunt.tariff.components.RatedCharge` that
+A :class:`ChargeLine` is a :class:`~shunt.engine.tariff.components.RatedCharge` that
 has been placed on a document — it has a sequence number, it belongs to a
 period, and its amount has been rounded to the currency's minor unit.  Rating
 works at full precision; rounding happens exactly once, here.
@@ -17,7 +17,7 @@ from shunt.core.money import Money, Rate, RoundingMode, sum_money
 from shunt.core.units import Quantity
 from shunt.domain.enums import ChargeKind
 from shunt.domain.quality import Quality
-from shunt.tariff.components import RatedCharge
+from shunt.engine.tariff.components import RatedCharge
 
 __all__ = [
     "ChargeLine",

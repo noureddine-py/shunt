@@ -18,8 +18,8 @@ from shunt.core.identity import normalise_id
 from shunt.core.units import Quantity
 from shunt.domain.feed import Feed
 from shunt.domain.site import Site
-from shunt.settlement.statement import SettlementStatement, build_statement
-from shunt.vee.pipeline import VeeSettings
+from shunt.engine.settlement.statement import SettlementStatement, build_statement
+from shunt.engine.vee.pipeline import VeeSettings
 
 from .metering import MeterReader
 

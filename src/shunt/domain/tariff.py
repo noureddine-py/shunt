@@ -3,7 +3,7 @@
 The classes here are *declarations*: what a tariff charges for, in what units,
 under what conditions.  None of them knows how to read a meter.  Turning a
 declaration plus a set of determinants into money is the job of
-:mod:`shunt.tariff.components`, which keeps published rate structures separate
+:mod:`shunt.engine.tariff.components`, which keeps published rate structures separate
 from the arithmetic that applies them.
 
 A tariff is versioned.  Rates change on a date, and a billing period that

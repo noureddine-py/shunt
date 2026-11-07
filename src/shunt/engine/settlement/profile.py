@@ -24,7 +24,7 @@ from shunt.core.timeutil import TimeZoneSpec, minutes_of_day
 from shunt.core.units import Unit, to_decimal
 from shunt.domain.enums import DayType, ProfileClass
 from shunt.domain.quality import Quality
-from shunt.series.frame import IntervalSeries
+from shunt.engine.series.frame import IntervalSeries
 
 __all__ = ["LoadProfile", "ProfileLibrary", "flat_profile", "shape_series"]
 

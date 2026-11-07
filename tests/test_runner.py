@@ -6,7 +6,12 @@ from decimal import Decimal
 import pytest
 from conftest import interval_rows, minimal_feed, series, two_period_calendar
 
-from shunt.billing.determinants import (
+from shunt.core.config import EngineConfig, lookup_zone
+from shunt.core.errors import BillingError, RatingError
+from shunt.core.units import Quantity
+from shunt.domain.calendar import FLAT_PERIOD, flat_calendar
+from shunt.domain.quality import Quality
+from shunt.engine.billing.determinants import (
     SiteMeasurements,
     demand_window,
     determinants_by_rate_span,
@@ -14,15 +19,10 @@ from shunt.billing.determinants import (
     determinants_from_spans,
     flat_determinants,
 )
-from shunt.billing.period import BillingPeriod
-from shunt.billing.taxes import TaxRule, TaxTable
-from shunt.core.config import EngineConfig, lookup_zone
-from shunt.core.errors import BillingError, RatingError
-from shunt.core.units import Quantity
-from shunt.domain.calendar import FLAT_PERIOD, flat_calendar
-from shunt.domain.quality import Quality
+from shunt.engine.billing.period import BillingPeriod
+from shunt.engine.billing.taxes import TaxRule, TaxTable
+from shunt.engine.tariff.schedule import RateSpan
 from shunt.services.billing import BillingOptions, bill_agreement, measurements_for, run_billing
-from shunt.tariff.schedule import RateSpan
 
 PERIOD = BillingPeriod(date(2026, 1, 1), date(2026, 1, 3))
 UTC_OPTIONS = BillingOptions(config=EngineConfig(zone=lookup_zone("UTC")))
@@ -55,7 +55,7 @@ class TestDeterminants:
             determinants_from_series(SiteMeasurements(), flat_calendar(), utc_zone, 1)
 
     def test_register_determinants_are_flat_and_prorated(self):
-        from shunt.derive.consumption import spans_from_reads
+        from shunt.engine.derive.consumption import spans_from_reads
         from shunt.ingest.parties import parse_channels
         from shunt.ingest.readings import parse_reads
 

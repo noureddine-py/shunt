@@ -10,16 +10,16 @@ from shunt.core.errors import SettlementError
 from shunt.core.units import Quantity
 from shunt.domain.enums import DayType, ProfileClass
 from shunt.domain.quality import Quality
-from shunt.settlement.allocation import AllocationBasis, allocate_residual
-from shunt.settlement.profile import (
+from shunt.engine.settlement.allocation import AllocationBasis, allocate_residual
+from shunt.engine.settlement.profile import (
     LoadProfile,
     ProfileLibrary,
     compare_shapes,
     flat_profile,
     shape_series,
 )
-from shunt.settlement.reconcile import loss_adjusted_total, reconcile
-from shunt.settlement.statement import build_statement, total_settled
+from shunt.engine.settlement.reconcile import loss_adjusted_total, reconcile
+from shunt.engine.settlement.statement import build_statement, total_settled
 
 TOTALS = {"S-1": Quantity("600"), "S-2": Quantity("400")}
 

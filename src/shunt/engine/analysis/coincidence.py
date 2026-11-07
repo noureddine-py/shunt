@@ -16,9 +16,9 @@ from decimal import Decimal
 
 from shunt.core.errors import SeriesError
 from shunt.core.identity import normalise_id
-from shunt.series.aggregate import PeakResult, peak_demand, rolling_demand
-from shunt.series.frame import IntervalSeries
-from shunt.series.ops import sum_series
+from shunt.engine.series.aggregate import PeakResult, peak_demand, rolling_demand
+from shunt.engine.series.frame import IntervalSeries
+from shunt.engine.series.ops import sum_series
 
 __all__ = ["CoincidenceEntry", "CoincidenceReport", "system_peak", "coincidence_report"]
 

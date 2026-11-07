@@ -7,11 +7,11 @@ from argparse import Namespace
 from shunt.core.diagnostics import Severity
 from shunt.core.errors import CliError
 from shunt.core.identity import ChannelKey, normalise_id
+from shunt.engine.series.quality import summarise
 from shunt.ingest.spec import FEED_SPECS, describe_feed
 from shunt.report.jsondoc import diagnostics_document, render_json
 from shunt.report.quality import render_diagnostics, render_vee
 from shunt.report.table import Column, Table, key_values
-from shunt.series.quality import summarise
 
 from .context import CliContext, resolve_period
 

@@ -6,16 +6,16 @@ from datetime import date
 
 import pytest
 
-from shunt.billing.period import BillingPeriod
 from shunt.core.config import DEFAULT_CONFIG
 from shunt.core.errors import SettlementError
 from shunt.core.units import Quantity
 from shunt.domain.site import Site
+from shunt.engine.billing.period import BillingPeriod
+from shunt.engine.vee.estimate import EstimationPolicy
+from shunt.engine.vee.pipeline import VeeSettings
 from shunt.services.billing import BillingOptions, measurements_for
 from shunt.services.metering import MeterReader
 from shunt.services.settlement import SettlementOptions, connected_window, settle_feeder
-from shunt.vee.estimate import EstimationPolicy
-from shunt.vee.pipeline import VeeSettings
 
 JAN_1, JAN_16 = date(2026, 1, 1), date(2026, 1, 16)
 

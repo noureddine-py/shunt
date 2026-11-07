@@ -18,8 +18,8 @@ from shunt.core.errors import DataError
 from shunt.core.timeutil import UTC_ZONE, TimeZoneSpec, minutes_of_day
 from shunt.core.units import to_decimal
 from shunt.domain.quality import Quality
-from shunt.series.frame import IntervalSeries
-from shunt.series.gaps import Gap, find_gaps
+from shunt.engine.series.frame import IntervalSeries
+from shunt.engine.series.gaps import Gap, find_gaps
 
 __all__ = [
     "EstimationMethod",

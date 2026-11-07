@@ -20,7 +20,7 @@ The package is layered, and each layer only knows about the ones below it:
     what people look at.
 
 The quickest way in is :func:`shunt.ingest.load_feed` followed by
-:func:`shunt.billing.run_billing`.
+:func:`shunt.services.run_billing`.
 """
 
 from shunt.core.config import DEFAULT_CONFIG, EngineConfig, lookup_zone

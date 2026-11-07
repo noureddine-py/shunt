@@ -6,20 +6,20 @@ from decimal import Decimal
 import pytest
 from conftest import daily_series, instant, series, two_period_calendar
 
-from shunt.analysis.anomaly import find_anomalies, median, median_absolute_deviation
-from shunt.analysis.benchmark import (
+from shunt.core.errors import DataError, SeriesError
+from shunt.domain.enums import CustomerClass, DayType
+from shunt.domain.quality import Quality
+from shunt.domain.site import Site
+from shunt.engine.analysis.anomaly import find_anomalies, median, median_absolute_deviation
+from shunt.engine.analysis.benchmark import (
     class_averages,
     deviation_from_class,
     metrics_for,
     percentile,
     rank_sites,
 )
-from shunt.analysis.coincidence import coincidence_report, system_peak
-from shunt.analysis.loadshape import average_shape, shape_by_day_type
-from shunt.core.errors import DataError, SeriesError
-from shunt.domain.enums import CustomerClass, DayType
-from shunt.domain.quality import Quality
-from shunt.domain.site import Site
+from shunt.engine.analysis.coincidence import coincidence_report, system_peak
+from shunt.engine.analysis.loadshape import average_shape, shape_by_day_type
 
 
 def shaped_days(days=7, peak=4, base=1):
@@ -71,7 +71,7 @@ class TestLoadShape:
         assert shapes[DayType.WEEKDAY].day_type is DayType.WEEKDAY
 
     def test_a_shape_needs_the_right_number_of_slots(self):
-        from shunt.analysis.loadshape import LoadShape
+        from shunt.engine.analysis.loadshape import LoadShape
 
         with pytest.raises(SeriesError):
             LoadShape(60, (Decimal(1),), 1)

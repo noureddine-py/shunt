@@ -21,9 +21,9 @@ from shunt.domain.channel import Channel
 from shunt.domain.enums import ChannelKind, Direction
 from shunt.domain.feed import Feed
 from shunt.domain.reading import IntervalRecord
-from shunt.series.frame import IntervalSeries
-from shunt.series.ops import sum_series
-from shunt.vee.pipeline import VeeOutcome, VeeSettings, run_vee
+from shunt.engine.series.frame import IntervalSeries
+from shunt.engine.series.ops import sum_series
+from shunt.engine.vee.pipeline import VeeOutcome, VeeSettings, run_vee
 
 __all__ = ["MeterReader", "series_for_channel"]
 

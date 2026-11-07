@@ -25,7 +25,7 @@ from shunt.core.units import Quantity, Unit
 from shunt.domain.account import Account
 from shunt.domain.enums import ChargeKind
 from shunt.domain.quality import Quality
-from shunt.tariff.components import RatedCharge
+from shunt.engine.tariff.components import RatedCharge
 
 from .adjustments import Adjustment, adjustment_lines
 from .charges import ChargeLine, energy_quantity, lines_from_charges, total_of

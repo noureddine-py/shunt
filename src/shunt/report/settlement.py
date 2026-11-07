@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from shunt.settlement.statement import SettlementStatement
+from shunt.engine.settlement.statement import SettlementStatement
 
 from .table import Column, Table, key_values
 

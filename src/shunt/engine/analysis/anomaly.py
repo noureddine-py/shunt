@@ -15,8 +15,8 @@ from decimal import Decimal
 from shunt.core.errors import SeriesError
 from shunt.core.timeutil import TimeZoneSpec
 from shunt.core.units import to_decimal
-from shunt.series.aggregate import group_by_day
-from shunt.series.frame import IntervalSeries
+from shunt.engine.series.aggregate import group_by_day
+from shunt.engine.series.frame import IntervalSeries
 
 __all__ = ["Anomaly", "AnomalyReport", "median", "median_absolute_deviation", "find_anomalies"]
 

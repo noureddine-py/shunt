@@ -12,8 +12,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
 from shunt.core.diagnostics import DiagnosticLog
-from shunt.series.frame import IntervalSeries
-from shunt.series.quality import QualityReport, summarise
+from shunt.engine.series.frame import IntervalSeries
+from shunt.engine.series.quality import QualityReport, summarise
 
 from .edits import Edit, EditResult, apply_edits
 from .estimate import EstimationPolicy, EstimationResult, estimate
