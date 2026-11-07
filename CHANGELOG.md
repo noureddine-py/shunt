@@ -113,6 +113,41 @@ tagged when a layer of the engine becomes usable on its own.
 * The billing run listing has a `data` column naming the worst quality behind
   each invoice that was not billed on measured data, and its footer counts
   them. A month billed entirely on missing data listed like any other.
+* Each percentage tax is charged on the lines it applies to. A table with VAT
+  on everything and a levy on energy only charged the levy on the fixed
+  charge too (a 5% levy on 100 fixed + 200 energy came to 15.00, not 10.00).
+* When a tariff version changes inside a billing period, the demand charge and
+  the thresholds of a period-basis block are shared between the spans by days.
+  Each span used to be charged the full demand (billed twice) and granted the
+  full first block.
+* A fixed charge stated per billing period is billed once for a period the
+  agreement covers in full, whatever the month's length: 30.00 a month was
+  31.00 in January and 28.00 in February. Partly covered periods are prorated
+  by `BillingOptions.proration_basis`: `none`, `nominal_days` (default),
+  `calendar_days` or the new `billing_period`.
+* The energy between two register reads taken on the same day is billed on
+  that day. It fell into no period at all.
+* A register drop that would need more than half the dial to unwind as a
+  rollover (9990 -> 9980, a misread) is flagged `rollover_doubtful` and its
+  span is `suspect`, so the invoice is reviewed instead of billing about
+  99,990 kWh as measured.
+* `Adjustment.taxable` is honoured: adjustments default to untaxed and were
+  taxed anyway, so a rebill difference, which already includes tax, was taxed
+  a second time. `ChargeLine` gains `tax_exempt`.
+* `allocate` splits a negative amount as the mirror image of the positive one
+  (-1.00 over 1:2 was [-0.34, -0.66]; it is now [-0.33, -0.67]).
+* Money rounds and prints to ISO 4217 minor units: three places for KWD, BHD,
+  OMR, JOD, IQD, LYD and TND, none for KRW, CLP, ISK and the other zero-decimal
+  currencies. Everything not listed used to get two.
+* `TimeZoneSpec.day_start` handles zones that spring forward at midnight: the
+  day begins at the jump instead of raising "wall time does not exist".
+* `to_decimal` refuses NaN and infinity, so a non-finite number is rejected
+  wherever it enters, not only in feed columns.
+* Development: ruff and mypy run in CI and are pinned in the `dev` extra,
+  branch coverage is measured with a 90% floor, CI actions are pinned to
+  commit SHAs with a read-only token, and `tests/test_layering.py` enforces
+  the import direction in CONTRIBUTING.md. Two tests that expected any
+  `Exception` now expect the domain error.
 
 ## 0.6.0
 
