@@ -199,6 +199,16 @@ class TestCommands:
         assert "file=sites.csv" in stream.getvalue() and "line=2" in stream.getvalue()
         assert run(["--data", str(tmp_path), "--encoding", "latin-1", "describe"], io.StringIO()) == 0
 
+    def test_benchmark_leaves_out_lone_percentiles_and_empty_sites(self):
+        code, text = invoke("benchmark", "--from", "2026-01-01", "--to", "2026-01-16")
+        assert code == 0
+        row = next(line for line in text.splitlines() if line.startswith("S-3001"))
+        assert row.split()[-2:] == ["1/1", "-"]
+
+    def test_benchmark_over_a_period_with_no_data_says_so(self):
+        code, text = invoke("benchmark", "--month", "2026-03")
+        assert code == 1 and "no site has usable interval data" in text
+
     def test_a_missing_data_directory_is_an_error(self):
         stream = io.StringIO()
         code = run(["--data", "/nowhere/at/all", "describe"], stream)

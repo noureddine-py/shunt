@@ -132,7 +132,12 @@ def anomalies(context: CliContext, args: Namespace) -> int:
 
 
 def benchmark(context: CliContext, args: Namespace) -> int:
-    """Rank every site with interval data against others of its class."""
+    """Rank every site with usable interval data against others of its class.
+
+    A site whose series has no billable interval in the period is left out:
+    ranking it would only rank a gap, and its zeros tie with every other
+    empty site at the top of the table.
+    """
 
     start, end = resolve_period(args.from_date, args.to_date, args.month)
     days = (end - start).days
@@ -142,9 +147,12 @@ def benchmark(context: CliContext, args: Namespace) -> int:
             series = context.site_series(site.site_id, start, end)
         except CliError:
             continue
+        if not any(quality.billable for quality in series.qualities):
+            continue
         collected.append(metrics_for(site, series, days))
     if not collected:
-        raise CliError("no site has interval data in this period")
+        context.emit("no site has usable interval data in this period")
+        return 1
 
     results = rank_sites(collected, getattr(args, "measure", "daily"))
     table = Table(
@@ -168,7 +176,7 @@ def benchmark(context: CliContext, args: Namespace) -> int:
             f"{item.peak_kw:.2f}",
             f"{item.load_factor:.3f}",
             f"{result.rank}/{result.of}",
-            f"{result.percentile:.0f}",
+            f"{result.percentile:.0f}" if result.percentile is not None else "-",
         )
     context.emit(table.render())
     return 0
