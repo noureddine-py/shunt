@@ -4,7 +4,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from conftest import series, two_period_calendar
 
 from shunt.core.errors import DataError, MeterError, RatingError, SeriesError, SettlementError
 from shunt.core.identity import ChannelKey
@@ -25,6 +24,7 @@ from shunt.engine.derive.demand import (
 )
 from shunt.engine.derive.losses import gross_up, gross_up_series, loss_factor_for_site
 from shunt.engine.derive.netting import NettingPolicy, net_series, net_totals
+from tests.builders import series, two_period_calendar
 
 KEY = ChannelKey.of("M-1", "1")
 

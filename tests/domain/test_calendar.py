@@ -1,13 +1,23 @@
 """Seasons, windows and time-of-use calendars."""
 
 from datetime import date, datetime
+from decimal import Decimal
 
 import pytest
-from conftest import two_period_calendar
 
-from shunt.core.errors import TariffError
-from shunt.domain.calendar import DaySchedule, Season, TouCalendar, TouWindow
+from shunt.core.errors import DataError, TariffError
+from shunt.domain.calendar import (
+    FLAT_PERIOD,
+    CalendarLibrary,
+    DaySchedule,
+    Season,
+    TouCalendar,
+    TouWindow,
+    flat_calendar,
+)
 from shunt.domain.enums import DayType, PeriodKind
+from shunt.engine.tariff.calendar import day_type_counts, period_minutes, period_share
+from tests.builders import two_period_calendar
 
 
 class TestSeason:
@@ -137,3 +147,35 @@ class TestCalendar:
     def test_a_calendar_needs_a_season(self):
         with pytest.raises(TariffError):
             TouCalendar(code="EMPTY")
+
+
+class TestCalendarLibrary:
+    def test_a_flat_calendar_has_one_period_all_day(self):
+        calendar = flat_calendar()
+        assert calendar.period_names == (FLAT_PERIOD,)
+        assert period_minutes(calendar, date(2026, 1, 1), date(2026, 1, 3)) == {FLAT_PERIOD: 2880}
+
+    def test_period_minutes_and_shares_across_a_week(self):
+        calendar = two_period_calendar()
+        minutes = period_minutes(calendar, date(2026, 1, 5), date(2026, 1, 12))
+        assert minutes["PEAK"] == 5 * 480
+        shares = period_share(calendar, date(2026, 1, 5), date(2026, 1, 12))
+        assert sum(shares.values()) == Decimal(1)
+
+    def test_day_type_counts(self):
+        counts = day_type_counts(two_period_calendar(), date(2026, 1, 5), date(2026, 1, 12))
+        assert counts["weekday"] == 5 and counts["weekend"] == 2
+
+    def test_library_lookup_falls_back_to_the_default(self):
+        library = CalendarLibrary([two_period_calendar("TOU")])
+        assert library.get(None).code == "FLAT"
+        assert library.get("TOU").code == "TOU"
+        assert "TOU" in library and len(library) == 1
+
+    def test_unknown_calendar_is_an_error(self):
+        with pytest.raises(DataError, match="unknown calendar"):
+            CalendarLibrary().require("NOPE")
+
+    def test_backwards_ranges_are_refused(self):
+        with pytest.raises(TariffError):
+            period_minutes(flat_calendar(), date(2026, 2, 1), date(2026, 1, 1))

@@ -4,7 +4,6 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 
 import pytest
-from conftest import daily_series, instant, series, two_period_calendar
 
 from shunt.core.errors import SeriesError
 from shunt.domain.quality import Quality
@@ -23,6 +22,7 @@ from shunt.engine.series.aggregate import (
     totals_by_period,
 )
 from shunt.engine.series.frame import IntervalSeries
+from tests.builders import daily_series, instant, series, two_period_calendar
 
 UTC = timezone.utc
 

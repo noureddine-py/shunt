@@ -4,7 +4,6 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
-from conftest import instant
 
 from shunt.core.errors import SettlementError
 from shunt.core.units import Quantity
@@ -20,6 +19,7 @@ from shunt.engine.settlement.profile import (
 )
 from shunt.engine.settlement.reconcile import loss_adjusted_total, reconcile
 from shunt.engine.settlement.statement import build_statement, total_settled
+from tests.builders import instant
 
 TOTALS = {"S-1": Quantity("600"), "S-2": Quantity("400")}
 

@@ -4,7 +4,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from conftest import instant, minimal_feed
 
 from shunt.core.diagnostics import DiagnosticLog
 from shunt.core.errors import DataError, IngestError, TariffError
@@ -40,6 +39,7 @@ from shunt.ingest.tariffs import (
     parse_tariffs,
 )
 from shunt.services.metering import series_for_channel
+from tests.builders import instant, minimal_feed
 
 
 class TestSpec:

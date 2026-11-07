@@ -4,7 +4,6 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from conftest import daily_series, instant, series, two_period_calendar
 
 from shunt.core.errors import DataError, SeriesError
 from shunt.domain.enums import CustomerClass, DayType
@@ -20,6 +19,7 @@ from shunt.engine.analysis.benchmark import (
 )
 from shunt.engine.analysis.coincidence import coincidence_report, system_peak
 from shunt.engine.analysis.loadshape import average_shape, shape_by_day_type
+from tests.builders import daily_series, instant, series, two_period_calendar
 
 
 def shaped_days(days=7, peak=4, base=1):

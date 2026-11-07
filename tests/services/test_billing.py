@@ -4,7 +4,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from conftest import interval_rows, minimal_feed, series, two_period_calendar
 
 from shunt.core.config import EngineConfig, lookup_zone
 from shunt.core.errors import BillingError, RatingError
@@ -23,6 +22,7 @@ from shunt.engine.billing.period import BillingPeriod
 from shunt.engine.billing.taxes import TaxRule, TaxTable
 from shunt.engine.tariff.schedule import RateSpan
 from shunt.services.billing import BillingOptions, bill_agreement, measurements_for, run_billing
+from tests.builders import interval_rows, minimal_feed, series, two_period_calendar
 
 PERIOD = BillingPeriod(date(2026, 1, 1), date(2026, 1, 3))
 UTC_OPTIONS = BillingOptions(config=EngineConfig(zone=lookup_zone("UTC")))

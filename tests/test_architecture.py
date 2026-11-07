@@ -12,6 +12,7 @@ decision someone makes in review, not something that happens.
 from __future__ import annotations
 
 import ast
+import sys
 from pathlib import Path
 
 import pytest
@@ -172,5 +173,5 @@ def test_the_checker_catches_an_import_the_graph_does_not_allow(
         "from shunt.services.billing import run_billing\nfrom .frame import IntervalSeries\n",
         encoding="utf-8",
     )
-    monkeypatch.setattr(__import__(__name__), "ROOT", fake)
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", fake)
     assert forbidden_imports(module) == [(1, "shunt.services.billing")]

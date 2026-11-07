@@ -3,13 +3,13 @@
 from decimal import Decimal
 
 import pytest
-from conftest import instant, series
 
 from shunt.core.errors import SeriesError
 from shunt.core.units import Unit
 from shunt.domain.quality import Quality
 from shunt.engine.series import ops
 from shunt.engine.series.frame import IntervalSeries
+from tests.builders import instant, series
 
 
 class TestAlignment:

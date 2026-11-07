@@ -5,7 +5,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from conftest import channel_key, instant, series
 
 from shunt.core.diagnostics import DiagnosticLog, Severity
 from shunt.core.errors import ShuntError
@@ -37,6 +36,7 @@ from shunt.report.quality import (
 )
 from shunt.report.settlement import render_allocation, render_statement, render_statement_summary
 from shunt.report.table import Column, Table, format_decimal, key_values, render_table, rule
+from tests.builders import channel_key, instant, series
 
 PERIOD = BillingPeriod(date(2026, 1, 1), date(2026, 2, 1))
 

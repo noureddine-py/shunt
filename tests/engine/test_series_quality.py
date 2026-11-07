@@ -3,7 +3,6 @@
 from decimal import Decimal
 
 import pytest
-from conftest import instant, series
 
 from shunt.core.errors import SeriesError
 from shunt.domain.quality import Quality
@@ -24,6 +23,7 @@ from shunt.engine.series.quality import (
     require_billable,
     summarise,
 )
+from tests.builders import instant, series
 
 
 def gapped():

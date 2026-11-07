@@ -4,7 +4,6 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
-from conftest import channel_key, instant, series
 
 from shunt.core.errors import SeriesError
 from shunt.core.identity import ChannelKey
@@ -12,6 +11,7 @@ from shunt.core.units import Unit
 from shunt.domain.quality import Quality
 from shunt.domain.reading import IntervalRecord
 from shunt.engine.series.frame import IntervalSeries
+from tests.builders import channel_key, instant, series
 
 UTC = timezone.utc
 

@@ -4,7 +4,6 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 import pytest
-from conftest import channel_key, instant, series
 
 from shunt.core.diagnostics import DiagnosticLog, Severity
 from shunt.core.errors import DataError
@@ -25,6 +24,7 @@ from shunt.engine.vee.rules import (
     ZeroRunRule,
     run_rules,
 )
+from tests.builders import channel_key, instant, series
 
 
 def with_gap(values, indices, quality=Quality.MISSING):
