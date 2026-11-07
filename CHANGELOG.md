@@ -14,6 +14,10 @@ tagged when a layer of the engine becomes usable on its own.
   model while building a record name its line. Duplicate accounts, cycles and
   agreements are refused by the reader, and every duplicate error lists the
   lines the repeated identifier appears on.
+* Feed files are decoded strictly: a UTF-8 byte-order mark is dropped (it broke
+  a quoted first header), undecodable bytes are an `IngestError` naming the
+  file and line instead of a `UnicodeDecodeError` traceback, and the command
+  line takes `--encoding` for feeds that are not UTF-8.
 
 ## 0.6.0
 

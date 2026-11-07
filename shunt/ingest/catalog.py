@@ -8,6 +8,7 @@ directory without either knowing about the other.
 
 from __future__ import annotations
 
+import codecs
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -38,13 +39,22 @@ class FeedSource(Protocol):
         ...
 
 
+_BOM = "\ufeff"
+
+
 class MappingSource:
-    """A feed held in memory, keyed by file name with or without ``.csv``."""
+    """A feed held in memory, keyed by file name with or without ``.csv``.
+
+    A leading byte-order mark is dropped, as :class:`DirectorySource` drops
+    it, so text pasted from a Windows export loads the same way either way.
+    """
 
     __slots__ = ("_files",)
 
     def __init__(self, files: Mapping[str, str]) -> None:
-        self._files = {key.strip().lower().removesuffix(".csv"): value for key, value in files.items()}
+        self._files = {
+            key.strip().lower().removesuffix(".csv"): value.removeprefix(_BOM) for key, value in files.items()
+        }
 
     def read(self, name: str) -> str | None:
         return self._files.get(name.strip().lower().removesuffix(".csv"))
@@ -54,13 +64,23 @@ class MappingSource:
 
 
 class DirectorySource:
-    """A feed on disk: one CSV file per table."""
+    """A feed on disk: one CSV file per table.
+
+    Files are decoded strictly.  A byte sequence that is not valid in the
+    declared encoding is an error naming the file and line rather than a
+    replacement character in a customer's name, and a UTF-8 byte-order mark,
+    which Windows tools write and the header parser does not expect before a
+    quoted column name, is dropped.
+    """
 
     __slots__ = ("root", "encoding")
 
     def __init__(self, root: str | Path, encoding: str = "utf-8") -> None:
         self.root = Path(root)
-        self.encoding = encoding
+        try:
+            self.encoding = codecs.lookup(encoding).name
+        except LookupError as exc:
+            raise IngestError("unknown text encoding", encoding=encoding) from exc
         if not self.root.is_dir():
             raise IngestError("feed directory does not exist", path=str(self.root))
 
@@ -68,7 +88,21 @@ class DirectorySource:
         path = self.root / f"{name.strip().lower().removesuffix('.csv')}.csv"
         if not path.is_file():
             return None
-        return path.read_text(encoding=self.encoding)
+        try:
+            data = path.read_bytes()
+        except OSError as exc:
+            raise IngestError("feed file cannot be read", file=path.name, reason=exc.strerror) from exc
+        try:
+            text = data.decode(self.encoding)
+        except UnicodeDecodeError as exc:
+            raise IngestError(
+                "feed file is not valid in its encoding",
+                file=path.name,
+                encoding=self.encoding,
+                line=data.count(b"\n", 0, exc.start) + 1,
+                byte=exc.start,
+            ) from exc
+        return text.removeprefix(_BOM)
 
     def names(self) -> tuple[str, ...]:
         return tuple(sorted(path.stem for path in self.root.glob("*.csv")))

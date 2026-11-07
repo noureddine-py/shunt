@@ -158,6 +158,16 @@ class TestCommands:
         assert code == 0
         assert "benchmark by daily" in text and "S-2001" in text
 
+    def test_an_undecodable_feed_file_is_one_line_naming_it(self, tmp_path):
+        for source in SAMPLE_DIR.iterdir():
+            (tmp_path / source.name).write_bytes(source.read_bytes())
+        (tmp_path / "sites.csv").write_bytes(b"site_id,name\nS-1001,Caf\xe9\n")
+        stream = io.StringIO()
+        code = run(["--data", str(tmp_path), "describe"], stream)
+        assert code == 2
+        assert "file=sites.csv" in stream.getvalue() and "line=2" in stream.getvalue()
+        assert run(["--data", str(tmp_path), "--encoding", "latin-1", "describe"], io.StringIO()) == 0
+
     def test_a_missing_data_directory_is_an_error(self):
         stream = io.StringIO()
         code = run(["--data", "/nowhere/at/all", "describe"], stream)

@@ -4,7 +4,10 @@ A feed is a directory of CSV files, one per table. Four are mandatory:
 `sites.csv`, `meters.csv`, `accounts.csv`, `agreements.csv` and `tariffs.csv`;
 the rest are optional and default to empty.
 
-Files are RFC 4180: fields may be quoted, a doubled quote inside a quoted
+Files are UTF-8 unless the loader is told otherwise (`DirectorySource(root,
+encoding=...)`, or `--encoding` on the command line), and a leading byte-order
+mark is ignored. Bytes that are not valid in the encoding are an error naming
+the file and line. Files are RFC 4180: fields may be quoted, a doubled quote inside a quoted
 field is a literal quote, and a newline inside quotes is data. Column names
 are lower-cased on read; unknown columns are ignored; a missing required
 column is reported before any row is parsed.
