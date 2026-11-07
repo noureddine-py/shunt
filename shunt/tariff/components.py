@@ -150,17 +150,21 @@ def price_blocks(
     quantity: Quantity,
     days: int = 0,
     quality: Quality = Quality.ACTUAL,
+    period_share: Decimal = Decimal(1),
 ) -> tuple[RatedCharge, ...]:
     """One charge per block that took energy.
 
     A daily-basis block tariff scales its thresholds by the days billed, so a
     short period does not push a customer into a higher tier for consumption
-    they spread over fewer days.
+    they spread over fewer days. A period-basis tariff scales them by
+    ``period_share``, the part of the billing period being rated, so the
+    allowance of a period split by a rate change is shared between the pieces
+    instead of granted to each.
     """
 
     if component.is_prorated and days <= 0:
         raise RatingError("a daily-basis block charge needs a day count", code=component.code)
-    scale = Decimal(days) if component.is_prorated else Decimal(1)
+    scale = Decimal(days) if component.is_prorated else period_share
     shares = split_into_blocks(quantity.value, component.blocks, scale)
     charges: list[RatedCharge] = []
     for share in shares:
