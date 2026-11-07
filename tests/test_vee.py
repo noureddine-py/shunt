@@ -69,6 +69,24 @@ class TestRules:
         assert outcome.triggered and outcome.quality is None
         assert outcome.apply(series([0, 0, 0, 1])).qualities[0] is Quality.ACTUAL
 
+    def test_a_zero_run_after_real_consumption_is_reported(self):
+        context = ValidationContext(zero_run_length=4)
+        outcome = ZeroRunRule().check(series([5, 0, 0, 0, 0, 3]), context)
+        assert outcome.indices == (1, 2, 3, 4)
+
+    def test_a_zero_run_at_the_end_of_the_series_is_reported(self):
+        context = ValidationContext(zero_run_length=3)
+        assert ZeroRunRule().check(series([2, 1, 0, 0, 0]), context).indices == (2, 3, 4)
+
+    def test_a_zero_run_does_not_swallow_the_gap_before_it(self):
+        context = ValidationContext(zero_run_length=3)
+        outcome = ZeroRunRule().check(with_gap([9, 0, 0, 0, 0], [0]), context)
+        assert outcome.indices == (1, 2, 3, 4)
+
+    def test_a_gap_splits_a_zero_run(self):
+        context = ValidationContext(zero_run_length=3)
+        assert not ZeroRunRule().check(with_gap([0, 0, 1, 0, 0], [2]), context).triggered
+
     def test_capacity_rule_uses_the_channel_resolution(self):
         channel = Channel("1", "M-1", resolution_minutes=30)
         context = ValidationContext(channel=channel, capacity_kw=Decimal(10))

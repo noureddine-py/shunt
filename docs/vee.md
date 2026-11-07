@@ -26,7 +26,7 @@ interval cannot hide it from the next.
 | `vee.capacity` | intervals implying more kW than the connection can deliver | needs a declared capacity |
 | `vee.spike` | values above a multiple of the local mean | export channels exempt: generation is zero half the day |
 | `vee.flatline` | runs of identical non-zero values | a stuck register |
-| `vee.zero_run` | long runs of exact zero | reported only, not downgraded |
+| `vee.zero_run` | long runs of exact zero | reported only, not downgraded; a gap ends a run |
 
 ## Estimation
 

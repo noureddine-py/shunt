@@ -210,7 +210,13 @@ class FlatlineRule(ValidationRule):
 
 
 class ZeroRunRule(ValidationRule):
-    """A long run of exact zeroes, which may be an outage or a dead meter."""
+    """A long run of exact zeroes, which may be an outage or a dead meter.
+
+    A run is consecutive billable intervals that are all zero.  Each step
+    checks both neighbours, as the flatline rule does: checking only the
+    newer one let a run absorb the non-zero or missing interval before it,
+    and a run that begins with a non-zero value is never reported.
+    """
 
     code = "vee.zero_run"
     message = "consumption is zero for an implausibly long run"
@@ -222,7 +228,13 @@ class ZeroRunRule(ValidationRule):
         indices: list[int] = []
         run_start = 0
         for index in range(1, series.count + 1):
-            same = index < series.count and series.values[index] == 0 and series.qualities[index].billable
+            same = (
+                index < series.count
+                and series.values[index] == 0
+                and series.values[index - 1] == 0
+                and series.qualities[index].billable
+                and series.qualities[index - 1].billable
+            )
             if same:
                 continue
             if index - run_start >= length and series.values[run_start] == 0:
