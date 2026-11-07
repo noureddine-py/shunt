@@ -28,7 +28,7 @@ is the whole of January.
 | `bill` | bill every agreement in the period; `--detail` prints each invoice | 1 if any were skipped |
 | `invoice AGREEMENT` | one invoice in full | 1 if it could not be billed |
 | `determinants AGREEMENT` | the quantities a bill would be rated on | 0 |
-| `settle FEEDER --delivered KWH` | reconcile a feeder | 1 if not publishable |
+| `settle FEEDER --delivered KWH` | reconcile a feeder, listing sites with incomplete data | 1 if not publishable |
 | `shape SITE` | the average day of a site | 1 if no whole days |
 | `anomalies SITE` | days that do not look like the others | 0 |
 | `benchmark` | rank sites against others of their class | 0 |
