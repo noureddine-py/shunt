@@ -47,6 +47,11 @@ class TestRules:
         outcome = NegativeValueRule().check(series([1, -2]), ValidationContext(channel=channel))
         assert not outcome.triggered
 
+    def test_negative_values_are_allowed_on_net_channels(self):
+        channel = Channel("3", "M-1", direction=Direction.NET)
+        outcome = NegativeValueRule().check(series([1, -2]), ValidationContext(channel=channel))
+        assert not outcome.triggered
+
     def test_spikes_are_measured_against_the_local_average(self):
         built = series([1] * 20 + [50] + [1] * 20)
         outcome = SpikeRule().check(built, ValidationContext(spike_multiple=Decimal(4)))
