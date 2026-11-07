@@ -33,6 +33,11 @@ tagged when a layer of the engine becomes usable on its own.
   collapses inner whitespace to `_`, so holidays filed under `TOU RES` never
   reached calendar `TOU_RES`, and a cycle or substation code with a space
   could not be found at all.
+* `parse_intervals` refuses two rows for one channel and start, a row whose
+  length is not the channel's resolution and a row that starts between
+  interval boundaries, naming the lines. Duplicates were only caught later,
+  when a series was built, with no line, and an off-grid row was silently
+  moved into the interval that contained it.
 
 ## 0.6.0
 
