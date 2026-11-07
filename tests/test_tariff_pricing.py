@@ -5,7 +5,9 @@ from decimal import Decimal
 
 import pytest
 
-from shunt.errors import RatingError, TariffError
+from shunt.core.errors import RatingError, TariffError
+from shunt.core.money import Money, Rate
+from shunt.core.units import Quantity, Unit
 from shunt.model.quality import Quality
 from shunt.model.tariff import (
     Block,
@@ -17,7 +19,6 @@ from shunt.model.tariff import (
     MinimumCharge,
     ReactiveCharge,
 )
-from shunt.money import Money, Rate
 from shunt.tariff.blocks import block_amounts, effective_rate, split_into_blocks
 from shunt.tariff.components import (
     apply_minimum,
@@ -39,7 +40,6 @@ from shunt.tariff.proration import (
     prorate_threshold,
     split_days,
 )
-from shunt.units import Quantity, Unit
 
 BLOCKS = (Block(500, Rate("0.10")), Block(1000, Rate("0.15")), Block(None, Rate("0.25")))
 

@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 from conftest import daily_series, instant, series, two_period_calendar
 
-from shunt.errors import SeriesError
+from shunt.core.errors import SeriesError
 from shunt.model.quality import Quality
 from shunt.series.aggregate import (
     coincident_demand,
@@ -126,7 +126,7 @@ class TestPeaks:
             rolling_demand(series([1, 2], resolution=60), 30)
 
     def test_demand_needs_an_energy_series(self):
-        from shunt.units import Unit
+        from shunt.core.units import Unit
 
         with pytest.raises(SeriesError):
             rolling_demand(series([1, 2]).with_unit(Unit.KW), 60)

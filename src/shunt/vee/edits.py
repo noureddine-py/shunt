@@ -14,12 +14,12 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from shunt.core.diagnostics import DiagnosticLog
+from shunt.core.errors import DataError
 from shunt.core.identity import ChannelKey
-from shunt.errors import DataError
+from shunt.core.timeutil import UTC
+from shunt.core.units import to_decimal
 from shunt.model.quality import Quality
 from shunt.series.frame import IntervalSeries
-from shunt.timeutil import UTC
-from shunt.units import to_decimal
 
 __all__ = ["Edit", "EditLog", "AppliedEdit", "EditResult", "apply_edits"]
 

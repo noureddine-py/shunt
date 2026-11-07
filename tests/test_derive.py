@@ -6,7 +6,9 @@ from decimal import Decimal
 import pytest
 from conftest import series, two_period_calendar
 
+from shunt.core.errors import DataError, MeterError, RatingError, SeriesError, SettlementError
 from shunt.core.identity import ChannelKey
+from shunt.core.units import Quantity
 from shunt.derive.consumption import consumption_between, spans_from_reads, total_consumption
 from shunt.derive.demand import (
     apply_ratchet,
@@ -17,14 +19,12 @@ from shunt.derive.demand import (
 )
 from shunt.derive.losses import gross_up, gross_up_series, loss_factor_for_site
 from shunt.derive.netting import NettingPolicy, net_series, net_totals
-from shunt.errors import DataError, MeterError, RatingError, SeriesError, SettlementError
 from shunt.model.channel import Channel
 from shunt.model.enums import ReadType, ServiceVoltage
 from shunt.model.network import Feeder, LossFactors, NetworkModel, Substation
 from shunt.model.quality import Quality
 from shunt.model.reading import RegisterRead
 from shunt.model.site import Site
-from shunt.units import Quantity
 
 KEY = ChannelKey.of("M-1", "1")
 

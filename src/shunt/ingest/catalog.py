@@ -16,8 +16,8 @@ from pathlib import Path
 from typing import Protocol
 
 from shunt.core.diagnostics import DiagnosticLog
+from shunt.core.errors import IngestError, ShuntError
 from shunt.core.identity import ChannelKey
-from shunt.errors import IngestError, ShuntError
 from shunt.model.network import NetworkModel
 from shunt.model.reading import IntervalRecord, RegisterRead
 

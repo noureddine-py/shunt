@@ -7,8 +7,8 @@ import pytest
 from conftest import instant, minimal_feed
 
 from shunt.core.diagnostics import DiagnosticLog
+from shunt.core.errors import DataError, IngestError, TariffError
 from shunt.core.identity import ChannelKey
-from shunt.errors import DataError, IngestError, TariffError
 from shunt.ingest.catalog import DirectorySource, MappingSource, load_feed, missing_files
 from shunt.ingest.commercial import (
     parse_accounts,

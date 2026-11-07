@@ -19,11 +19,11 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from shunt.core.errors import TariffError
 from shunt.core.registry import Registry
-from shunt.errors import TariffError
+from shunt.core.timeutil import iter_days
 from shunt.model.calendarspec import DaySchedule, Season, TouCalendar, TouWindow
 from shunt.model.enums import DayType, PeriodKind
-from shunt.timeutil import iter_days
 
 __all__ = [
     "CalendarLibrary",

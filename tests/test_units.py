@@ -4,8 +4,8 @@ from decimal import Decimal
 
 import pytest
 
-from shunt.errors import DataError
-from shunt.units import Dimension, Quantity, Unit, sum_quantities, to_decimal
+from shunt.core.errors import DataError
+from shunt.core.units import Dimension, Quantity, Unit, sum_quantities, to_decimal
 
 
 def test_to_decimal_keeps_float_text_exact():

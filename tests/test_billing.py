@@ -19,13 +19,13 @@ from shunt.billing.invoice import Invoice, InvoiceBuilder, combined_total, invoi
 from shunt.billing.period import BillingPeriod, generate_periods, period_containing, periods_between
 from shunt.billing.rebill import cancel_and_rebill, rebill
 from shunt.billing.taxes import TaxRule, TaxTable, apply_taxes
-from shunt.errors import BillingError
+from shunt.core.errors import BillingError
+from shunt.core.money import Money, Rate
+from shunt.core.units import Quantity
 from shunt.model.account import Account, BillingCycle
 from shunt.model.enums import AdjustmentReason, ChargeKind, CycleKind
 from shunt.model.quality import Quality
-from shunt.money import Money, Rate
 from shunt.tariff.components import RatedCharge
-from shunt.units import Quantity
 
 PERIOD = BillingPeriod(date(2026, 1, 1), date(2026, 2, 1))
 

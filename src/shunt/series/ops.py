@@ -13,10 +13,10 @@ from collections.abc import Callable, Iterable
 from datetime import timedelta
 from decimal import Decimal
 
-from shunt.errors import SeriesError
+from shunt.core.errors import SeriesError
+from shunt.core.timeutil import floor_to
+from shunt.core.units import Unit, to_decimal
 from shunt.model.quality import Quality
-from shunt.timeutil import floor_to
-from shunt.units import Unit, to_decimal
 
 from .frame import IntervalSeries
 

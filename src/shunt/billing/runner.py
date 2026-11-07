@@ -12,10 +12,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
 
-from shunt.config import DEFAULT_CONFIG, EngineConfig
+from shunt.core.config import DEFAULT_CONFIG, EngineConfig
 from shunt.core.diagnostics import DiagnosticLog
+from shunt.core.errors import BillingError, RatingError
 from shunt.derive.consumption import ConsumptionSpan, spans_from_reads
-from shunt.errors import BillingError, RatingError
 from shunt.ingest.catalog import Feed
 from shunt.ingest.readings import series_for_channel
 from shunt.ingest.reference import ReferenceData

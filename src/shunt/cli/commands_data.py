@@ -5,8 +5,8 @@ from __future__ import annotations
 from argparse import Namespace
 
 from shunt.core.diagnostics import Severity
+from shunt.core.errors import CliError
 from shunt.core.identity import ChannelKey, normalise_id
-from shunt.errors import CliError
 from shunt.ingest.spec import FEED_SPECS, describe_feed
 from shunt.report.jsondoc import diagnostics_document, render_json
 from shunt.report.quality import render_diagnostics, render_vee

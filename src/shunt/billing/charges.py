@@ -12,12 +12,12 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
-from shunt.errors import BillingError
+from shunt.core.errors import BillingError
+from shunt.core.money import Money, Rate, RoundingMode, sum_money
+from shunt.core.units import Quantity
 from shunt.model.enums import ChargeKind
 from shunt.model.quality import Quality
-from shunt.money import Money, Rate, RoundingMode, sum_money
 from shunt.tariff.components import RatedCharge
-from shunt.units import Quantity
 
 __all__ = [
     "ChargeLine",

@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from decimal import Decimal
 
-from shunt.core.textio import Row, read_records
-from shunt.errors import IngestError
+from shunt.core.errors import IngestError
+from shunt.core.units import Unit
 from shunt.model.channel import Channel
 from shunt.model.enums import (
     ChannelKind,
@@ -18,7 +18,6 @@ from shunt.model.enums import (
 )
 from shunt.model.meter import Meter
 from shunt.model.site import Site
-from shunt.units import Unit
 
 from .coerce import (
     field_decimal,
@@ -32,6 +31,7 @@ from .coerce import (
     reject_duplicates,
 )
 from .spec import spec_for
+from .textio import Row, read_records
 
 __all__ = ["parse_sites", "parse_channels", "parse_meters"]
 

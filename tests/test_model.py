@@ -5,8 +5,9 @@ from decimal import Decimal
 
 import pytest
 
+from shunt.core.errors import DataError, MeterError, SettlementError
 from shunt.core.identity import ChannelKey
-from shunt.errors import DataError, MeterError, SettlementError
+from shunt.core.units import Unit
 from shunt.model.account import Account, BillingCycle
 from shunt.model.agreement import Agreement
 from shunt.model.channel import Channel
@@ -25,7 +26,6 @@ from shunt.model.network import Feeder, LossFactors, NetworkModel, Substation
 from shunt.model.quality import Quality, QualityMix, worst
 from shunt.model.reading import IntervalRecord, RegisterRead
 from shunt.model.site import Site
-from shunt.units import Unit
 
 
 class TestEnums:

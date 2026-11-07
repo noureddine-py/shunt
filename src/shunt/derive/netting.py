@@ -13,11 +13,11 @@ from dataclasses import dataclass
 from decimal import Decimal
 from enum import Enum
 
-from shunt.errors import DataError, SeriesError
+from shunt.core.errors import DataError, SeriesError
+from shunt.core.units import Quantity, Unit
 from shunt.model.quality import Quality
 from shunt.series.frame import IntervalSeries
 from shunt.series.ops import align
-from shunt.units import Quantity, Unit
 
 __all__ = ["NettingPolicy", "NetPosition", "net_series", "net_totals"]
 

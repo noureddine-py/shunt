@@ -5,15 +5,14 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 
+from shunt.core.errors import IngestError
 from shunt.core.identity import ChannelKey
-from shunt.core.textio import read_records
-from shunt.errors import IngestError
+from shunt.core.timeutil import floor_to, format_instant
 from shunt.model.channel import Channel
 from shunt.model.enums import ReadType
 from shunt.model.quality import Quality
 from shunt.model.reading import IntervalRecord, RegisterRead
 from shunt.series.frame import IntervalSeries
-from shunt.timeutil import floor_to, format_instant
 
 from .coerce import (
     field_date,
@@ -25,6 +24,7 @@ from .coerce import (
     located,
 )
 from .spec import spec_for
+from .textio import read_records
 
 __all__ = [
     "parse_reads",

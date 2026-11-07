@@ -5,7 +5,7 @@ from datetime import date, datetime
 import pytest
 from conftest import two_period_calendar
 
-from shunt.errors import TariffError
+from shunt.core.errors import TariffError
 from shunt.model.calendarspec import DaySchedule, Season, TouCalendar, TouWindow
 from shunt.model.enums import DayType, PeriodKind
 

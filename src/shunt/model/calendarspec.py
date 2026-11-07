@@ -16,8 +16,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
+from shunt.core.errors import TariffError
 from shunt.core.identity import normalise_id
-from shunt.errors import TariffError
 
 from .enums import DayType, PeriodKind
 

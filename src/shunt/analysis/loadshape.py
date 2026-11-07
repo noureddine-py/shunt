@@ -14,13 +14,13 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from shunt.errors import SeriesError
+from shunt.core.errors import SeriesError
+from shunt.core.timeutil import TimeZoneSpec
 from shunt.model.enums import DayType
 from shunt.model.quality import Quality
 from shunt.series.aggregate import group_by_day
 from shunt.series.frame import IntervalSeries
 from shunt.settlement.profile import LoadProfile
-from shunt.timeutil import TimeZoneSpec
 
 __all__ = ["LoadShape", "average_shape", "shape_by_day_type"]
 

@@ -6,7 +6,7 @@ from argparse import Namespace
 
 from shunt.billing.period import BillingPeriod
 from shunt.billing.runner import bill_agreement, run_billing
-from shunt.errors import BillingError, RatingError
+from shunt.core.errors import BillingError, RatingError
 from shunt.report.invoice import render_invoice, render_invoice_list
 from shunt.report.jsondoc import (
     diagnostics_document,

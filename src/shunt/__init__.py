@@ -23,8 +23,8 @@ The quickest way in is :func:`shunt.ingest.load_feed` followed by
 :func:`shunt.billing.run_billing`.
 """
 
-from .config import DEFAULT_CONFIG, EngineConfig, lookup_zone
-from .errors import (
+from shunt.core.config import DEFAULT_CONFIG, EngineConfig, lookup_zone
+from shunt.core.errors import (
     BillingError,
     CliError,
     ConfigError,
@@ -37,8 +37,8 @@ from .errors import (
     TariffError,
     ValidationError,
 )
-from .money import Money, Rate
-from .units import Quantity, Unit
+from shunt.core.money import Money, Rate
+from shunt.core.units import Quantity, Unit
 
 __version__ = "0.6.0"
 

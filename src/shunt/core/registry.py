@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from typing import Any, Generic, TypeVar
 
-from shunt.errors import DataError
+from .errors import DataError
 
 __all__ = ["Registry"]
 

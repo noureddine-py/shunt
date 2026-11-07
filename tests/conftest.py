@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from shunt.config import EngineConfig, lookup_zone
+from shunt.core.config import EngineConfig, lookup_zone
 from shunt.core.identity import ChannelKey
 from shunt.ingest.catalog import DirectorySource, MappingSource, load_feed
 from shunt.model.calendarspec import DaySchedule, Season, TouCalendar, TouWindow

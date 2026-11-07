@@ -15,9 +15,9 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import Enum
 
+from shunt.core.errors import SettlementError
 from shunt.core.identity import normalise_id
-from shunt.errors import SettlementError
-from shunt.units import Quantity, Unit, to_decimal
+from shunt.core.units import Quantity, Unit, to_decimal
 
 __all__ = ["AllocationBasis", "SiteShare", "AllocationResult", "allocate_residual"]
 

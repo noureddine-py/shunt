@@ -15,11 +15,11 @@ from shunt.billing.period import BillingPeriod
 from shunt.billing.rebill import rebill
 from shunt.billing.runner import BillingOptions, bill_agreement, run_billing
 from shunt.billing.taxes import TaxRule, TaxTable
-from shunt.config import EngineConfig, lookup_zone
+from shunt.core.config import EngineConfig, lookup_zone
+from shunt.core.units import Quantity
 from shunt.model.enums import ChargeKind
 from shunt.report.invoice import render_invoice
 from shunt.settlement.statement import build_statement
-from shunt.units import Quantity
 
 PERIOD = BillingPeriod(date(2026, 1, 1), date(2026, 1, 16))
 OPTIONS = BillingOptions(config=EngineConfig(zone=lookup_zone("UTC")))

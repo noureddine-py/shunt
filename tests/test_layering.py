@@ -1,8 +1,7 @@
 """The import direction CONTRIBUTING.md promises, checked on every module.
 
-Each package may import the foundation modules (``shunt.errors``,
-``shunt.units``, ``shunt.money``, ``shunt.timeutil``, ``shunt.config``) and the
-packages before it in ``LAYERS``, never one after it. Function-level imports
+Each package may import the packages before it in ``LAYERS``, never one after
+it.  ``core`` is the foundation: errors, units, money, time and configuration. Function-level imports
 count too: a local import is not a way around a cycle.
 """
 

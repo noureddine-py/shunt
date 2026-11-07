@@ -4,9 +4,9 @@ from decimal import Decimal
 
 import pytest
 
-from shunt.errors import BillingError, DataError
-from shunt.money import Currency, Money, Rate, RoundingMode, allocate, sum_money
-from shunt.units import Quantity, Unit
+from shunt.core.errors import BillingError, DataError
+from shunt.core.money import Currency, Money, Rate, RoundingMode, allocate, sum_money
+from shunt.core.units import Quantity, Unit
 
 
 def test_currency_normalises_and_validates():

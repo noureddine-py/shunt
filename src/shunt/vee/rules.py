@@ -18,11 +18,11 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from shunt.core.diagnostics import DiagnosticLog, Severity
+from shunt.core.units import Dimension, to_decimal
 from shunt.model.channel import Channel
 from shunt.model.enums import Direction
 from shunt.model.quality import Quality
 from shunt.series.frame import IntervalSeries
-from shunt.units import Dimension, to_decimal
 
 __all__ = [
     "ValidationContext",

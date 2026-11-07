@@ -6,12 +6,12 @@ from decimal import Decimal
 import pytest
 from conftest import channel_key, instant, series
 
+from shunt.core.errors import SeriesError
 from shunt.core.identity import ChannelKey
-from shunt.errors import SeriesError
+from shunt.core.units import Unit
 from shunt.model.quality import Quality
 from shunt.model.reading import IntervalRecord
 from shunt.series.frame import IntervalSeries
-from shunt.units import Unit
 
 UTC = timezone.utc
 

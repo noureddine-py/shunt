@@ -18,13 +18,13 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
 
+from shunt.core.errors import SettlementError
 from shunt.core.identity import normalise_id
-from shunt.errors import SettlementError
+from shunt.core.timeutil import TimeZoneSpec, minutes_of_day
+from shunt.core.units import Unit, to_decimal
 from shunt.model.enums import DayType, ProfileClass
 from shunt.model.quality import Quality
 from shunt.series.frame import IntervalSeries
-from shunt.timeutil import TimeZoneSpec, minutes_of_day
-from shunt.units import Unit, to_decimal
 
 __all__ = ["LoadProfile", "ProfileLibrary", "flat_profile", "shape_series"]
 

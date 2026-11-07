@@ -7,6 +7,7 @@ from .readings import group_intervals, group_reads, parse_intervals, parse_reads
 from .reference import ReferenceData, build_reference
 from .spec import FEED_SPECS, FileSpec, describe_feed, known_files, spec_for
 from .tariffs import parse_blocks, parse_calendars, parse_holidays, parse_tariffs
+from .textio import Row, encode_row, read_records, write_delimited
 
 __all__ = [
     "DirectorySource",
@@ -16,8 +17,10 @@ __all__ = [
     "FileSpec",
     "MappingSource",
     "ReferenceData",
+    "Row",
     "build_reference",
     "describe_feed",
+    "encode_row",
     "group_intervals",
     "group_reads",
     "known_files",
@@ -37,6 +40,8 @@ __all__ = [
     "parse_reads",
     "parse_sites",
     "parse_tariffs",
+    "read_records",
     "series_for_channel",
     "spec_for",
+    "write_delimited",
 ]

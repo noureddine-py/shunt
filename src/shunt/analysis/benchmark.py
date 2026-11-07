@@ -12,12 +12,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
-from shunt.errors import DataError
+from shunt.core.errors import DataError
+from shunt.core.units import Quantity, to_decimal
 from shunt.model.enums import CustomerClass
 from shunt.model.site import Site
 from shunt.series.aggregate import load_factor, peak_demand
 from shunt.series.frame import IntervalSeries
-from shunt.units import Quantity, to_decimal
 
 __all__ = ["SiteMetrics", "BenchmarkResult", "metrics_for", "rank_sites", "percentile"]
 

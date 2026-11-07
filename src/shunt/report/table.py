@@ -13,7 +13,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from shunt.errors import ShuntError
+from shunt.core.errors import ShuntError
 
 __all__ = ["Column", "Table", "render_table", "format_decimal", "rule"]
 

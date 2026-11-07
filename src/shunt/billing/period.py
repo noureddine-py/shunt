@@ -13,10 +13,10 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from shunt.errors import BillingError
+from shunt.core.errors import BillingError
+from shunt.core.timeutil import add_months, days_between
 from shunt.model.account import BillingCycle
 from shunt.model.enums import CycleKind
-from shunt.timeutil import add_months, days_between
 
 __all__ = ["BillingPeriod", "period_containing", "periods_between", "generate_periods"]
 

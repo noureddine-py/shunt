@@ -1,7 +1,7 @@
 """Coercing text into domain values.
 
 Every field read from a file passes through here.  The functions raise
-:class:`~shunt.errors.IngestError` with the column and line attached rather
+:class:`~shunt.core.errors.IngestError` with the column and line attached rather
 than returning ``None``, because a silently defaulted field is the hardest
 kind of billing bug to find months later.
 """
@@ -14,11 +14,12 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TypeVar
 
+from shunt.core.errors import DataError, IngestError, ShuntError
 from shunt.core.identity import normalise_id
-from shunt.core.textio import Row
-from shunt.errors import DataError, IngestError, ShuntError
-from shunt.timeutil import parse_date, parse_instant
-from shunt.units import to_decimal
+from shunt.core.timeutil import parse_date, parse_instant
+from shunt.core.units import to_decimal
+
+from .textio import Row
 
 __all__ = [
     "field_decimal",

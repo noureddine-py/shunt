@@ -7,11 +7,11 @@ import pytest
 from conftest import channel_key, instant, series
 
 from shunt.core.diagnostics import DiagnosticLog, Severity
-from shunt.errors import DataError
+from shunt.core.errors import DataError
+from shunt.core.units import Unit
 from shunt.model.channel import Channel
 from shunt.model.enums import ChannelKind, Direction
 from shunt.model.quality import Quality
-from shunt.units import Unit
 from shunt.vee.edits import Edit, EditLog, apply_edits
 from shunt.vee.estimate import EstimationMethod, EstimationPolicy, estimate
 from shunt.vee.pipeline import VeeSettings, run_vee

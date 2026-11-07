@@ -16,8 +16,9 @@ from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 
-from shunt.core.textio import Row, read_records
-from shunt.errors import DataError, IngestError
+from shunt.core.errors import DataError, IngestError
+from shunt.core.money import Money, Rate
+from shunt.core.units import Unit, to_decimal
 from shunt.model.calendarspec import DaySchedule, Season, TouCalendar, TouWindow
 from shunt.model.enums import CustomerClass, DayType, Direction, PeriodKind
 from shunt.model.tariff import (
@@ -33,8 +34,6 @@ from shunt.model.tariff import (
     Tariff,
     TariffVersion,
 )
-from shunt.money import Money, Rate
-from shunt.units import Unit, to_decimal
 
 from .coerce import (
     field_date,
@@ -47,6 +46,7 @@ from .coerce import (
     optional_decimal,
 )
 from .spec import spec_for
+from .textio import Row, read_records
 
 __all__ = ["parse_tariffs", "parse_calendars", "parse_holidays", "parse_blocks", "parse_clock"]
 

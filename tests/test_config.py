@@ -2,8 +2,8 @@
 
 import pytest
 
-from shunt.config import DEFAULT_CONFIG, ZONE_LIBRARY, EngineConfig, lookup_zone
-from shunt.errors import ConfigError
+from shunt.core.config import DEFAULT_CONFIG, ZONE_LIBRARY, EngineConfig, lookup_zone
+from shunt.core.errors import ConfigError
 
 
 def test_default_config_is_utc_and_half_hourly():

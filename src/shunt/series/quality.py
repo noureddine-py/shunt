@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 
-from shunt.errors import SeriesError
+from shunt.core.errors import SeriesError
 from shunt.model.quality import Quality, QualityMix
 
 from .frame import Interval, IntervalSeries

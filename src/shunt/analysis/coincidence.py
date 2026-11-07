@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
+from shunt.core.errors import SeriesError
 from shunt.core.identity import normalise_id
-from shunt.errors import SeriesError
 from shunt.series.aggregate import PeakResult, peak_demand, rolling_demand
 from shunt.series.frame import IntervalSeries
 from shunt.series.ops import sum_series

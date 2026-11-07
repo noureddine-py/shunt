@@ -10,7 +10,7 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable, Sequence
 
-from shunt.errors import CliError, ShuntError
+from shunt.core.errors import CliError, ShuntError
 
 from .args import COMMANDS, build_parser, describe_commands
 from .context import CliContext, build_context

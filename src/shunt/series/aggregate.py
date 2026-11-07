@@ -14,12 +14,12 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
-from shunt.errors import SeriesError
+from shunt.core.errors import SeriesError
+from shunt.core.timeutil import TimeZoneSpec
+from shunt.core.units import Quantity, Unit
 from shunt.model.calendarspec import TouCalendar
 from shunt.model.enums import DayType
 from shunt.model.quality import Quality, QualityMix
-from shunt.timeutil import TimeZoneSpec
-from shunt.units import Quantity, Unit
 
 from .frame import IntervalSeries
 

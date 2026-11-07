@@ -14,11 +14,11 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
-from shunt.errors import MeterError
+from shunt.core.errors import MeterError
+from shunt.core.units import Quantity
 from shunt.model.channel import Channel
 from shunt.model.quality import Quality
 from shunt.model.reading import RegisterRead
-from shunt.units import Quantity
 
 __all__ = ["ConsumptionSpan", "spans_from_reads", "total_consumption", "consumption_between"]
 

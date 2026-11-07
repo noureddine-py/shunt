@@ -4,9 +4,9 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from shunt.config import lookup_zone
-from shunt.errors import ConfigError, DataError
-from shunt.timeutil import (
+from shunt.core.config import lookup_zone
+from shunt.core.errors import ConfigError, DataError
+from shunt.core.timeutil import (
     DstRule,
     TimeZoneSpec,
     add_months,

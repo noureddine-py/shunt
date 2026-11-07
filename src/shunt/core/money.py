@@ -192,7 +192,7 @@ class Rate:
         return cls(Decimal("0"), currency, per)
 
     def apply(self, quantity: object) -> Money:
-        """Multiply by a bare number or a :class:`~shunt.units.Quantity`."""
+        """Multiply by a bare number or a :class:`~shunt.core.units.Quantity`."""
 
         if isinstance(quantity, Quantity):
             converted = quantity.to(self.per) if quantity.unit is not self.per else quantity

@@ -5,7 +5,9 @@ from decimal import Decimal
 
 import pytest
 
-from shunt.errors import TariffError
+from shunt.core.errors import TariffError
+from shunt.core.money import Money, Rate
+from shunt.core.units import Unit
 from shunt.model.enums import ChargeKind
 from shunt.model.tariff import (
     Block,
@@ -19,8 +21,6 @@ from shunt.model.tariff import (
     Tariff,
     TariffVersion,
 )
-from shunt.money import Money, Rate
-from shunt.units import Unit
 
 
 def energy(code="EN", rate="0.12", period=None):

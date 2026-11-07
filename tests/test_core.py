@@ -5,11 +5,11 @@ from decimal import Decimal
 import pytest
 
 from shunt.core.diagnostics import Diagnostic, DiagnosticLog, Severity
+from shunt.core.errors import DataError, IngestError, ValidationError
 from shunt.core.hashing import canonical, combine, fingerprint, short_fingerprint
 from shunt.core.identity import ChannelKey, Identifier, is_valid_id, normalise_id
 from shunt.core.registry import Registry
-from shunt.core.textio import encode_row, parse_delimited, read_records, write_delimited
-from shunt.errors import DataError, IngestError, ValidationError
+from shunt.ingest.textio import encode_row, parse_delimited, read_records, write_delimited
 
 
 class TestIdentity:

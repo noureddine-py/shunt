@@ -12,7 +12,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum
 
-from shunt.errors import DataError
+from shunt.core.errors import DataError
 
 __all__ = ["Quality", "worst", "QualityMix"]
 

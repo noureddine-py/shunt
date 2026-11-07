@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 
+from shunt.core.errors import MeterError
 from shunt.core.identity import normalise_id
-from shunt.errors import MeterError
 
 from .channel import Channel
 from .enums import ChannelKind, Direction, MeterStatus

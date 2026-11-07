@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
-from shunt.errors import IngestError
+from shunt.core.errors import IngestError
 
 __all__ = ["FileSpec", "FEED_SPECS", "spec_for", "known_files", "describe_feed"]
 

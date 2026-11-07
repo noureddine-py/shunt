@@ -5,9 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
 
+from shunt.core.errors import IngestError
 from shunt.core.registry import Registry
-from shunt.core.textio import read_records
-from shunt.errors import IngestError
 from shunt.model.account import Account, BillingCycle
 from shunt.model.agreement import Agreement
 from shunt.model.enums import CustomerClass, CycleKind, ServiceVoltage
@@ -26,6 +25,7 @@ from .coerce import (
     reject_duplicates,
 )
 from .spec import spec_for
+from .textio import read_records
 
 __all__ = ["parse_cycles", "parse_accounts", "parse_agreements", "parse_network", "parse_losses", "DEFAULT_CYCLE"]
 

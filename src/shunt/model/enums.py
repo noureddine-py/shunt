@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from enum import Enum
 
-from shunt.errors import DataError
-from shunt.units import Unit
+from shunt.core.errors import DataError
+from shunt.core.units import Unit
 
 __all__ = [
     "Direction",

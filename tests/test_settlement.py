@@ -6,7 +6,8 @@ from decimal import Decimal
 import pytest
 from conftest import instant
 
-from shunt.errors import SettlementError
+from shunt.core.errors import SettlementError
+from shunt.core.units import Quantity
 from shunt.model.enums import DayType, ProfileClass
 from shunt.model.quality import Quality
 from shunt.settlement.allocation import AllocationBasis, allocate_residual
@@ -19,7 +20,6 @@ from shunt.settlement.profile import (
 )
 from shunt.settlement.reconcile import loss_adjusted_total, reconcile
 from shunt.settlement.statement import build_statement, total_settled
-from shunt.units import Quantity
 
 TOTALS = {"S-1": Quantity("600"), "S-2": Quantity("400")}
 

@@ -9,14 +9,14 @@ from decimal import Decimal
 from shunt.analysis.anomaly import find_anomalies
 from shunt.analysis.benchmark import metrics_for, rank_sites
 from shunt.analysis.loadshape import average_shape
+from shunt.core.errors import CliError
 from shunt.core.identity import normalise_id
-from shunt.errors import CliError
+from shunt.core.units import Quantity
 from shunt.model.site import Site
 from shunt.report.jsondoc import render_json, statement_document
 from shunt.report.settlement import render_statement
 from shunt.report.table import Column, Table, key_values
 from shunt.settlement.statement import build_statement
-from shunt.units import Quantity
 
 from .context import CliContext, resolve_period
 

@@ -18,12 +18,12 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
 
+from shunt.core.errors import SeriesError
 from shunt.core.identity import ChannelKey
-from shunt.errors import SeriesError
+from shunt.core.timeutil import UTC, floor_to
+from shunt.core.units import Quantity, Unit, to_decimal
 from shunt.model.quality import Quality, QualityMix, worst
 from shunt.model.reading import IntervalRecord
-from shunt.timeutil import UTC, floor_to
-from shunt.units import Quantity, Unit, to_decimal
 
 __all__ = ["Interval", "IntervalSeries"]
 
