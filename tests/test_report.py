@@ -124,6 +124,14 @@ class TestInvoiceReport:
         assert "1 invoices" in listing
         assert render_invoice_list([], "nothing") == "nothing\n(none)"
 
+    def test_the_list_marks_invoices_that_were_not_fully_measured(self):
+        builder = InvoiceBuilder("A-2", PERIOD)
+        builder.add_rated([RatedCharge("EN", ChargeKind.ENERGY, Money("1"), quality=Quality.MISSING)])
+        listing = render_invoice_list([invoice(), builder.build()])
+        rows = [line for line in listing.splitlines() if line.startswith("INV-")]
+        assert rows[0].rstrip().endswith("USD") and rows[1].rstrip().endswith("missing")
+        assert "2 invoices (1 not fully measured)" in listing
+
     def test_breakdown_groups_by_kind(self):
         text = charge_breakdown(invoice())
         assert "energy" in text and "fixed" in text

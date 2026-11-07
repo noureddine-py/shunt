@@ -26,7 +26,7 @@ is the whole of January.
 | `validate` | every diagnostic from the load | 1 if any are errors |
 | `channels` | interval channels and the share of usable data | 1 if none matched |
 | `vee CHANNEL` | the VEE pipeline over one channel, stage by stage | 0 |
-| `bill` | bill every agreement in the period; `--detail` prints each invoice | 1 if any were skipped |
+| `bill` | bill every agreement in the period; `--detail` prints each invoice, and the `data` column names the worst quality behind any invoice not billed entirely on measured data | 1 if any were skipped |
 | `invoice AGREEMENT` | one invoice in full | 1 if it could not be billed |
 | `determinants AGREEMENT` | the quantities a bill would be rated on | 0 |
 | `settle FEEDER --delivered KWH` | reconcile a feeder, listing sites with incomplete data | 1 if not publishable |
