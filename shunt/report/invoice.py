@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from ..billing.invoice import Invoice
 from ..model.enums import ChargeKind
+from ..model.quality import Quality, worst
 from .table import Column, Table, key_values
 
 __all__ = ["render_invoice", "render_invoice_summary", "render_invoice_list"]
@@ -77,8 +78,25 @@ def render_invoice_summary(invoice: Invoice) -> str:
     )
 
 
+def data_quality(invoice: Invoice) -> Quality:
+    """The worst quality of anything on the invoice.
+
+    ``Invoice.quality`` is the quality of its determinants, but a line can be
+    worse on its own (an estimated demand on a measured energy bill), and the
+    run listing should say so either way.
+    """
+
+    return worst([invoice.quality, *(line.quality for line in invoice.lines)])
+
+
 def render_invoice_list(invoices, title: str = "invoices") -> str:
-    """A table of invoices with a total row."""
+    """A table of invoices with a total row.
+
+    The ``data`` column names the worst quality behind any invoice that was
+    not billed entirely on measured data, and the footer counts them, so a
+    run in which half the bills are estimated, or billed on missing data at
+    zero kilowatt-hours, does not read like any other run.
+    """
 
     table = Table(
         (
@@ -87,6 +105,7 @@ def render_invoice_list(invoices, title: str = "invoices") -> str:
             Column("period"),
             Column("energy", "right"),
             Column("total", "right"),
+            Column("data"),
         ),
         title=title,
     )
@@ -98,13 +117,16 @@ def render_invoice_list(invoices, title: str = "invoices") -> str:
             invoice.period.label,
             invoice.energy.format(1),
             invoice.total.format(),
+            data_quality(invoice).label if invoice.is_estimated else "",
         )
     if not items:
         return f"{title}\n(none)"
     from ..billing.invoice import combined_total
 
     total = combined_total(items, items[0].currency)
-    return table.render() + f"\n\n{len(items)} invoices, {total.format()}"
+    estimated = sum(1 for invoice in items if invoice.is_estimated)
+    count = f"{len(items)} invoices" + (f" ({estimated} not fully measured)" if estimated else "")
+    return table.render() + f"\n\n{count}, {total.format()}"
 
 
 def charge_breakdown(invoice: Invoice) -> str:
