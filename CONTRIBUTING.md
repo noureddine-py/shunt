@@ -33,7 +33,9 @@ through `derive.demand`, which is where the ratchet lives.
 
 An import that goes the other way is not a style question; it means the code
 is in the wrong package. Move it rather than adding a local import to break
-the cycle.
+the cycle. `tests/test_layering.py` checks every module, function-level
+imports included, and fails on an import that goes up the stack; a new package
+has to be added to its `LAYERS` (and to the list above) before it can land.
 
 ## Changing the sample feed
 
