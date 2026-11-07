@@ -14,6 +14,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TypeVar
 
+from ..core.identity import normalise_id
 from ..core.textio import Row
 from ..errors import DataError, IngestError, ShuntError
 from ..timeutil import parse_date, parse_instant
@@ -27,6 +28,7 @@ __all__ = [
     "field_instant",
     "field_enum",
     "field_text",
+    "field_id",
     "optional_decimal",
     "optional_date",
     "optional_int",
@@ -93,6 +95,23 @@ def field_text(row: Row, column: str, default: str | None = None) -> str:
             raise _fail(row, column, "required field is empty", value)
         return default
     return value
+
+
+def field_id(row: Row, column: str, kind: str = "identifier") -> str:
+    """An identifier, normalised exactly as the model will normalise it.
+
+    Readers group rows and look records up by identifier before the model
+    objects exist.  Doing that on ``strip().upper()`` while the model uses
+    :func:`~shunt.core.identity.normalise_id` makes ``TOU RES`` and
+    ``TOU_RES`` two keys for one calendar, and a holiday filed under one is
+    never found by the other.
+    """
+
+    raw = field_text(row, column)
+    try:
+        return normalise_id(raw, kind)
+    except DataError as exc:
+        raise _fail(row, column, exc.message, raw) from exc
 
 
 def field_decimal(row: Row, column: str, default: Decimal | None = None) -> Decimal:

@@ -22,13 +22,14 @@ from shunt.ingest.readings import (
 from shunt.ingest.reference import build_reference
 from shunt.ingest.spec import FEED_SPECS, known_files, spec_for
 from shunt.ingest.tariffs import (
+    apply_holidays,
     parse_blocks,
     parse_calendars,
     parse_clock,
     parse_holidays,
     parse_tariffs,
 )
-from shunt.model.enums import ChannelKind, CustomerClass, Direction, ReadType
+from shunt.model.enums import ChannelKind, CustomerClass, DayType, Direction, ReadType
 from shunt.model.quality import Quality
 
 
@@ -144,6 +145,13 @@ class TestCommercial:
         with pytest.raises(IngestError):
             parse_agreements(text)
 
+    def test_identifiers_with_inner_spaces_join_up_across_files(self):
+        cycles = parse_cycles("cycle_code,anchor_day\nMonth 15,15\n")
+        accounts = parse_accounts("account_id,cycle_code\nA-1,month  15\n", cycles)
+        assert accounts[0].cycle.anchor_day == 15
+        model = parse_network("feeder_id,substation_id\nF-1,Sub North\nF-2,SUB_NORTH\n")
+        assert len(model.substations) == 1 and len(model.feeders_of("sub north")) == 2
+
     def test_network_builds_substations_from_the_feeder_rows(self):
         model = parse_network("feeder_id,substation_id,loss_percent\nF-1,SUB,3\nF-2,SUB,4\n")
         assert len(model.substations) == 1 and len(model.feeders) == 2
@@ -227,6 +235,26 @@ class TestTariffs:
         text = "tariff_code,effective_from,component_code,component_kind,rate\nT,2026-01-01,X,levitation,1\n"
         with pytest.raises(IngestError):
             parse_tariffs(text)
+
+    def test_holidays_find_a_calendar_whose_code_has_a_space(self):
+        calendars = parse_calendars(
+            "calendar_code,season,day_type,period,period_kind,start_time,end_time\n"
+            "Tou Res,All Year,weekday,OFF,off_peak,00:00,24:00\n"
+            "TOU_RES,all  year,holiday,OFF,off_peak,00:00,24:00\n"
+        )
+        assert len(calendars) == 1 and calendars[0].code == "TOU_RES"
+        holidays = parse_holidays("calendar_code,holiday_on\ntou res,2026-01-01\n")
+        calendar = apply_holidays(calendars, holidays)[0]
+        assert calendar.day_type_for(date(2026, 1, 1)) is DayType.HOLIDAY
+
+    def test_rows_of_one_tariff_group_however_the_code_is_spaced(self):
+        text = (
+            "tariff_code,effective_from,component_code,component_kind,rate\n"
+            "Res Flat,2026-01-01,SC,fixed,0.40\n"
+            "RES_FLAT,2026-01-01,EN,energy,0.10\n"
+        )
+        tariffs = parse_tariffs(text)
+        assert len(tariffs) == 1 and len(tariffs[0].versions[0].components) == 2
 
     def test_calendars_and_holidays_parse(self):
         calendars = parse_calendars(
@@ -351,6 +379,13 @@ class TestCatalogAndReference:
             minimal_feed(meters="meter_id,site_id,installed_on,removed_on\nM-1,S-1,2026-02-01,2026-01-01\n")
         assert caught.value.context["file"] == "meters.csv"
         assert caught.value.context["line"] == 2
+
+    def test_lookups_normalise_the_identifier_like_the_model_does(self):
+        data = build_reference(
+            sites=parse_sites("site_id\nSite 1\n"),
+            meters=parse_meters("meter_id,site_id\nM-1,site 1\n"),
+        )
+        assert [meter.meter_id for meter in data.meters_for_site("SITE 1")] == ["M-1"]
 
     def test_validation_fills_an_empty_log_it_is_given(self):
         data = build_reference(sites=parse_sites("site_id\nS-1\n"))

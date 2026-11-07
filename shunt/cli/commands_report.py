@@ -8,6 +8,7 @@ from decimal import Decimal
 from ..analysis.anomaly import find_anomalies
 from ..analysis.benchmark import metrics_for, rank_sites
 from ..analysis.loadshape import average_shape
+from ..core.identity import normalise_id
 from ..errors import CliError
 from ..report.settlement import render_statement
 from ..report.table import Column, Table, key_values
@@ -22,7 +23,7 @@ def settle(context: CliContext, args: Namespace) -> int:
     """Reconcile one feeder against the sites connected to it."""
 
     start, end = resolve_period(args.from_date, args.to_date, args.month)
-    feeder_id = args.feeder.strip().upper()
+    feeder_id = normalise_id(args.feeder, "feeder id")
     sites = [site for site in context.reference.sites if site.feeder_id == feeder_id]
     if not sites:
         raise CliError("no sites are connected to this feeder", feeder_id=feeder_id)
@@ -65,7 +66,7 @@ def shape(context: CliContext, args: Namespace) -> int:
     context.emit(
         key_values(
             [
-                ("Site", args.site.strip().upper()),
+                ("Site", normalise_id(args.site, "site id")),
                 ("Period", f"{start.isoformat()}..{end.isoformat()}"),
                 ("Whole days", result.day_count),
                 ("Peak", f"{result.peak_value} at {result.peak_time}"),

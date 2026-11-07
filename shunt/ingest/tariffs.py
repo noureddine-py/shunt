@@ -39,6 +39,7 @@ from .coerce import (
     field_date,
     field_decimal,
     field_enum,
+    field_id,
     field_text,
     located,
     optional_date,
@@ -184,7 +185,7 @@ def parse_tariffs(text: str) -> tuple[Tariff, ...]:
     order: list[tuple[str, date]] = []
 
     for row in rows:
-        code = field_text(row, "tariff_code").strip().upper()
+        code = field_id(row, "tariff_code", "tariff code")
         effective_from = field_date(row, "effective_from")
         currency = field_text(row, "currency", "USD").upper()
         key = (code, effective_from)
@@ -244,8 +245,8 @@ def parse_calendars(text: str) -> tuple[TouCalendar, ...]:
     names: dict[str, str] = {}
 
     for row in rows:
-        code = field_text(row, "calendar_code").strip().upper()
-        season_name = field_text(row, "season").strip().upper()
+        code = field_id(row, "calendar_code", "calendar code")
+        season_name = field_id(row, "season", "season name")
         names.setdefault(code, field_text(row, "name", ""))
         season_store = seasons.setdefault(code, {})
         with located(row):
@@ -286,7 +287,7 @@ def parse_holidays(text: str) -> dict[str, tuple[date, ...]]:
     _, rows = read_records(text, required=spec.required)
     holidays: dict[str, list[date]] = {}
     for row in rows:
-        code = field_text(row, "calendar_code").strip().upper()
+        code = field_id(row, "calendar_code", "calendar code")
         holidays.setdefault(code, []).append(field_date(row, "holiday_on"))
     return {code: tuple(sorted(set(days))) for code, days in holidays.items()}
 

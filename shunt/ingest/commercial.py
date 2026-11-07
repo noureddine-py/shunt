@@ -16,6 +16,7 @@ from .coerce import (
     field_date,
     field_decimal,
     field_enum,
+    field_id,
     field_int,
     field_text,
     located,
@@ -66,7 +67,7 @@ def parse_accounts(
         if cycle_code is None:
             cycle = DEFAULT_CYCLE
         else:
-            normalised = cycle_code.strip().upper()
+            normalised = field_id(row, "cycle_code", "cycle code")
             if normalised not in by_code:
                 raise IngestError(
                     "account names a cycle that is not defined",
@@ -151,7 +152,7 @@ def parse_network(text: str) -> NetworkModel:
     for row in rows:
         with located(row):
             substation_id = field_text(row, "substation_id")
-            key = substation_id.strip().upper()
+            key = field_id(row, "substation_id", "substation id")
             if key not in substations:
                 substations.add(
                     key,
