@@ -14,7 +14,7 @@ from datetime import date
 
 from ..config import DEFAULT_CONFIG, EngineConfig
 from ..core.diagnostics import DiagnosticLog
-from ..derive.consumption import spans_from_reads
+from ..derive.consumption import ConsumptionSpan, spans_from_reads
 from ..errors import BillingError, RatingError
 from ..ingest.catalog import Feed
 from ..ingest.readings import series_for_channel
@@ -131,7 +131,7 @@ def measurements_for(
     imports: list[IntervalSeries] = []
     exports: list[IntervalSeries] = []
     reactives: list[IntervalSeries] = []
-    spans = []
+    spans: list[ConsumptionSpan] = []
 
     for channel in channels:
         if channel.is_interval and channel.key in interval_records:

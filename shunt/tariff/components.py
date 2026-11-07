@@ -100,6 +100,7 @@ def price_fixed(
 ) -> RatedCharge:
     """A standing charge, per day or prorated across a partial period."""
 
+    detail: tuple[str, ...]
     if component.is_daily:
         amount = daily_amount(component.rate, days)
         detail = (f"{days} days at {component.rate.format()}",)

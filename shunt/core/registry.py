@@ -9,7 +9,7 @@ instead of a bare ``KeyError``.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from typing import Generic, TypeVar
+from typing import Any, Generic, TypeVar
 
 from ..errors import DataError
 
@@ -87,7 +87,7 @@ class Registry(Generic[K, T]):
     def items(self) -> tuple[tuple[K, T], ...]:
         return tuple(self._items.items())
 
-    def sorted_values(self, key: Callable[[T], object] | None = None) -> list[T]:
+    def sorted_values(self, key: Callable[[T], Any] | None = None) -> list[T]:
         return sorted(self._items.values(), key=key) if key else list(self._items.values())
 
     def filter(self, predicate: Callable[[T], bool]) -> list[T]:
