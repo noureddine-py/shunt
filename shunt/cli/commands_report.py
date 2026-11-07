@@ -118,6 +118,8 @@ def anomalies(context: CliContext, args: Namespace) -> int:
     series = context.site_series(args.site, start, end)
     report = find_anomalies(series, context.config.zone, args.threshold)
     context.emit(report.describe())
+    if not report.was_judged:
+        return 1
     if report.is_clean:
         return 0
     context.emit()

@@ -189,6 +189,11 @@ class TestCommands:
         assert code == 0
         assert "days" in text
 
+    def test_anomalies_over_a_period_with_no_data_says_it_could_not_judge(self):
+        code, text = invoke("anomalies", "S-1001", "--month", "2026-03")
+        assert code == 1
+        assert "0 whole days" in text and "nothing above" not in text
+
     def test_benchmark_ranks_the_sites(self):
         code, text = invoke("benchmark", "--from", "2026-01-01", "--to", "2026-01-16")
         assert code == 0
