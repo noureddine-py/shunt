@@ -169,8 +169,11 @@ def resolve_period(from_text: str | None, to_text: str | None, month: str | None
             raise CliError("month must be written YYYY-MM", value=month) from exc
         if not 1 <= month_number <= 12:
             raise CliError("month out of range", value=month)
-        start = date(year, month_number, 1)
-        end = date(year + 1, 1, 1) if month_number == 12 else date(year, month_number + 1, 1)
+        try:
+            start = date(year, month_number, 1)
+            end = date(year + 1, 1, 1) if month_number == 12 else date(year, month_number + 1, 1)
+        except ValueError as exc:
+            raise CliError("month out of range", value=month) from exc
         return start, end
     if not from_text or not to_text:
         raise CliError("a period is required: pass --month, or both --from and --to")

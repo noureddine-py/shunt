@@ -33,8 +33,9 @@ is the whole of January.
 | `anomalies SITE` | whole local days that do not look like the others, compared per 24 hours so the daylight-transition days are not flagged for their length | 0 |
 | `benchmark` | rank sites with usable data against others of their class; ties share a rank, and a site alone in its class has no percentile | 1 if no site has usable data |
 
-An error inside the engine is printed as one line and exits 2. Pass `-v` to
-re-raise it with a traceback.
+An error inside the engine is printed as one line on standard error, with the
+context that locates it, and exits 2. Pass `-v` to re-raise it with a
+traceback.
 
 ## Examples
 
@@ -59,13 +60,14 @@ python -m shunt --data examples/sample_utility \
 ## Scripting
 
 Every command writes to the stream it is given, so the entry point is usable
-from a test or another program:
+from a test or another program. Errors go to `errors` when it is given, and to
+the same stream otherwise:
 
 ```python
 import io
 
 from shunt.cli.main import run
 
-stream = io.StringIO()
-code = run(["--data", "examples/sample_utility", "describe"], stream)
+stream, errors = io.StringIO(), io.StringIO()
+code = run(["--data", "examples/sample_utility", "describe"], stream, errors)
 ```
