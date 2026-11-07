@@ -15,11 +15,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
-from ..core.diagnostics import DiagnosticLog
-from ..core.identity import ChannelKey
-from ..errors import IngestError, ShuntError
-from ..model.network import NetworkModel
-from ..model.reading import IntervalRecord, RegisterRead
+from shunt.core.diagnostics import DiagnosticLog
+from shunt.core.identity import ChannelKey
+from shunt.errors import IngestError, ShuntError
+from shunt.model.network import NetworkModel
+from shunt.model.reading import IntervalRecord, RegisterRead
+
 from .commercial import parse_accounts, parse_agreements, parse_cycles, parse_losses, parse_network
 from .parties import parse_channels, parse_meters, parse_sites
 from .readings import group_intervals, group_reads, parse_intervals, parse_reads

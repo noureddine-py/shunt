@@ -25,14 +25,14 @@ from decimal import Decimal
 from enum import Enum
 from typing import Any
 
-from ..billing.invoice import Invoice
-from ..billing.period import BillingPeriod
-from ..core.diagnostics import Diagnostic, DiagnosticLog, Severity
-from ..errors import ShuntError
-from ..money import Money, Rate
-from ..settlement.statement import SettlementStatement
-from ..timeutil import format_instant
-from ..units import Quantity
+from shunt.billing.invoice import Invoice
+from shunt.billing.period import BillingPeriod
+from shunt.core.diagnostics import Diagnostic, DiagnosticLog, Severity
+from shunt.errors import ShuntError
+from shunt.money import Money, Rate
+from shunt.settlement.statement import SettlementStatement
+from shunt.timeutil import format_instant
+from shunt.units import Quantity
 
 __all__ = [
     "render_json",

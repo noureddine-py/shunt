@@ -13,10 +13,11 @@ from collections.abc import Callable, Iterable
 from datetime import timedelta
 from decimal import Decimal
 
-from ..errors import SeriesError
-from ..model.quality import Quality
-from ..timeutil import floor_to
-from ..units import Unit, to_decimal
+from shunt.errors import SeriesError
+from shunt.model.quality import Quality
+from shunt.timeutil import floor_to
+from shunt.units import Unit, to_decimal
+
 from .frame import IntervalSeries
 
 __all__ = [

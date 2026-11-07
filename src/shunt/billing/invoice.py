@@ -17,15 +17,16 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
-from ..core.hashing import short_fingerprint
-from ..core.identity import normalise_id
-from ..errors import BillingError
-from ..model.account import Account
-from ..model.enums import ChargeKind
-from ..model.quality import Quality
-from ..money import Money, RoundingMode
-from ..tariff.components import RatedCharge
-from ..units import Quantity, Unit
+from shunt.core.hashing import short_fingerprint
+from shunt.core.identity import normalise_id
+from shunt.errors import BillingError
+from shunt.model.account import Account
+from shunt.model.enums import ChargeKind
+from shunt.model.quality import Quality
+from shunt.money import Money, RoundingMode
+from shunt.tariff.components import RatedCharge
+from shunt.units import Quantity, Unit
+
 from .adjustments import Adjustment, adjustment_lines
 from .charges import ChargeLine, energy_quantity, lines_from_charges, total_of
 from .period import BillingPeriod

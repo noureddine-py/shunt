@@ -6,10 +6,11 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
-from ..core.identity import ChannelKey
-from ..errors import MeterError
-from ..timeutil import UTC
-from ..units import to_decimal
+from shunt.core.identity import ChannelKey
+from shunt.errors import MeterError
+from shunt.timeutil import UTC
+from shunt.units import to_decimal
+
 from .enums import ReadType
 from .quality import Quality
 

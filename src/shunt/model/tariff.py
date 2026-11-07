@@ -17,10 +17,11 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
-from ..core.identity import normalise_id
-from ..errors import TariffError
-from ..money import Money, Rate
-from ..units import Unit, to_decimal
+from shunt.core.identity import normalise_id
+from shunt.errors import TariffError
+from shunt.money import Money, Rate
+from shunt.units import Unit, to_decimal
+
 from .enums import ChargeKind, CustomerClass, Direction
 
 __all__ = [

@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from argparse import Namespace
 
-from ..core.diagnostics import Severity
-from ..core.identity import ChannelKey, normalise_id
-from ..errors import CliError
-from ..ingest.spec import FEED_SPECS, describe_feed
-from ..report.jsondoc import diagnostics_document, render_json
-from ..report.quality import render_diagnostics, render_vee
-from ..report.table import Column, Table, key_values
-from ..series.quality import summarise
+from shunt.core.diagnostics import Severity
+from shunt.core.identity import ChannelKey, normalise_id
+from shunt.errors import CliError
+from shunt.ingest.spec import FEED_SPECS, describe_feed
+from shunt.report.jsondoc import diagnostics_document, render_json
+from shunt.report.quality import render_diagnostics, render_vee
+from shunt.report.table import Column, Table, key_values
+from shunt.series.quality import summarise
+
 from .context import CliContext, resolve_period
 
 __all__ = ["describe", "validate", "channels", "vee"]
@@ -135,7 +136,7 @@ def vee(context: CliContext, args: Namespace) -> int:
     except Exception as exc:  # noqa: BLE001 - re-raised as a CLI error
         raise CliError("channel must be written meter:channel", value=args.channel) from exc
 
-    from ..vee.pipeline import run_vee
+    from shunt.vee.pipeline import run_vee
 
     raw = context.channel_series(key, start, end, clean=False)
     outcome = run_vee(raw, context.vee_settings(key))

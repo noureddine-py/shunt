@@ -12,11 +12,11 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 
-from ..core.registry import Registry
-from ..errors import TariffError
-from ..model.agreement import Agreement
-from ..model.tariff import Tariff, TariffVersion
-from ..timeutil import days_between
+from shunt.core.registry import Registry
+from shunt.errors import TariffError
+from shunt.model.agreement import Agreement
+from shunt.model.tariff import Tariff, TariffVersion
+from shunt.timeutil import days_between
 
 __all__ = ["RateSpan", "TariffLibrary", "spans_for", "spans_for_agreement"]
 

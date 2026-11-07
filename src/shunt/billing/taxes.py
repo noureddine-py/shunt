@@ -17,11 +17,12 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
-from ..core.identity import normalise_id
-from ..errors import BillingError
-from ..model.enums import ChargeKind
-from ..money import Money, RoundingMode
-from ..units import Quantity, Unit, to_decimal
+from shunt.core.identity import normalise_id
+from shunt.errors import BillingError
+from shunt.model.enums import ChargeKind
+from shunt.money import Money, RoundingMode
+from shunt.units import Quantity, Unit, to_decimal
+
 from .charges import ChargeLine
 
 __all__ = ["TaxRule", "TaxTable", "apply_taxes", "TaxOutcome"]

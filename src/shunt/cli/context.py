@@ -13,15 +13,15 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import TextIO
 
-from ..billing.runner import BillingOptions
-from ..billing.taxes import TaxTable
-from ..config import DEFAULT_CONFIG, EngineConfig, lookup_zone
-from ..core.diagnostics import DiagnosticLog
-from ..core.identity import normalise_id
-from ..errors import CliError
-from ..ingest.catalog import DirectorySource, Feed, load_feed
-from ..model.agreement import Agreement
-from ..timeutil import parse_date
+from shunt.billing.runner import BillingOptions
+from shunt.billing.taxes import TaxTable
+from shunt.config import DEFAULT_CONFIG, EngineConfig, lookup_zone
+from shunt.core.diagnostics import DiagnosticLog
+from shunt.core.identity import normalise_id
+from shunt.errors import CliError
+from shunt.ingest.catalog import DirectorySource, Feed, load_feed
+from shunt.model.agreement import Agreement
+from shunt.timeutil import parse_date
 
 __all__ = ["CliContext", "build_context", "resolve_period"]
 
@@ -84,16 +84,16 @@ class CliContext:
     def _vee_base(self):
         """VEE settings before a channel is known; billing adds the channel itself."""
 
-        from ..vee.estimate import EstimationPolicy
-        from ..vee.pipeline import VeeSettings
+        from shunt.vee.estimate import EstimationPolicy
+        from shunt.vee.pipeline import VeeSettings
 
         return VeeSettings(estimation=EstimationPolicy(zone=self.config.zone))
 
     def channel_series(self, key, start: date, end: date, clean: bool = True):
         """The series for one channel over a local date range."""
 
-        from ..ingest.readings import series_for_channel
-        from ..vee.pipeline import run_vee
+        from shunt.ingest.readings import series_for_channel
+        from shunt.vee.pipeline import run_vee
 
         channel = self.reference.channel(key)
         records = self.feed.intervals_by_channel()
@@ -110,8 +110,8 @@ class CliContext:
     def site_series(self, site_id: str, start: date, end: date, clean: bool = True):
         """The summed import energy of every interval channel at a site."""
 
-        from ..model.enums import ChannelKind, Direction
-        from ..series.ops import sum_series
+        from shunt.model.enums import ChannelKind, Direction
+        from shunt.series.ops import sum_series
 
         parts = []
         for channel in self.reference.channels_for_site(site_id):

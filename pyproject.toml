@@ -43,7 +43,7 @@ extend-exclude = ["examples/sample_utility"]
 [tool.ruff.lint]
 # E501 is left to review: a handful of long table literals and messages read
 # better unwrapped, and a mass reformat would bury the history.
-select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "TID"]
 # B905: every zip() here pairs sequences built from the same index; strict=
 # would be noise until a call site can actually see uneven lengths.
 # SIM103/SIM108: the early-return guards and if/else assignments they flag
@@ -52,6 +52,12 @@ ignore = ["E501", "B905", "SIM103", "SIM108"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["shunt"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+# Siblings in one package import each other relatively; anything across a
+# package boundary is imported by its full path, so the layer it comes from is
+# visible in the import and a move cannot silently change what ".." means.
+ban-relative-imports = "parents"
 
 [tool.coverage.run]
 branch = true

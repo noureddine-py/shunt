@@ -16,8 +16,9 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
-from ..core.identity import normalise_id
-from ..errors import TariffError
+from shunt.core.identity import normalise_id
+from shunt.errors import TariffError
+
 from .enums import DayType, PeriodKind
 
 __all__ = ["Season", "TouWindow", "DaySchedule", "TouCalendar", "MINUTES_PER_DAY"]

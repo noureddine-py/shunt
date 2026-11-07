@@ -14,11 +14,11 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TypeVar
 
-from ..core.identity import normalise_id
-from ..core.textio import Row
-from ..errors import DataError, IngestError, ShuntError
-from ..timeutil import parse_date, parse_instant
-from ..units import to_decimal
+from shunt.core.identity import normalise_id
+from shunt.core.textio import Row
+from shunt.errors import DataError, IngestError, ShuntError
+from shunt.timeutil import parse_date, parse_instant
+from shunt.units import to_decimal
 
 __all__ = [
     "field_decimal",

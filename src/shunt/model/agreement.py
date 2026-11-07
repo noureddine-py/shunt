@@ -6,9 +6,9 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
-from ..core.identity import normalise_id
-from ..errors import DataError
-from ..units import to_decimal
+from shunt.core.identity import normalise_id
+from shunt.errors import DataError
+from shunt.units import to_decimal
 
 __all__ = ["Agreement"]
 

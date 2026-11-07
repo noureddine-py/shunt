@@ -12,10 +12,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from ..errors import RatingError
-from ..model.enums import ChargeKind
-from ..model.quality import Quality
-from ..model.tariff import (
+from shunt.errors import RatingError
+from shunt.model.enums import ChargeKind
+from shunt.model.quality import Quality
+from shunt.model.tariff import (
     BlockEnergyCharge,
     DemandCharge,
     EnergyCharge,
@@ -25,8 +25,9 @@ from ..model.tariff import (
     RateComponent,
     ReactiveCharge,
 )
-from ..money import Money, Rate
-from ..units import Quantity, Unit, to_decimal
+from shunt.money import Money, Rate
+from shunt.units import Quantity, Unit, to_decimal
+
 from .blocks import split_into_blocks
 from .proration import ProrationFactor, daily_amount, prorate_amount
 

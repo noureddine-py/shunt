@@ -17,12 +17,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from ..core.diagnostics import DiagnosticLog, Severity
-from ..model.channel import Channel
-from ..model.enums import Direction
-from ..model.quality import Quality
-from ..series.frame import IntervalSeries
-from ..units import Dimension, to_decimal
+from shunt.core.diagnostics import DiagnosticLog, Severity
+from shunt.model.channel import Channel
+from shunt.model.enums import Direction
+from shunt.model.quality import Quality
+from shunt.series.frame import IntervalSeries
+from shunt.units import Dimension, to_decimal
 
 __all__ = [
     "ValidationContext",

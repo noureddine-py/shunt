@@ -5,9 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 
-from ..core.identity import ChannelKey, normalise_id
-from ..errors import DataError
-from ..units import Quantity, Unit, to_decimal
+from shunt.core.identity import ChannelKey, normalise_id
+from shunt.errors import DataError
+from shunt.units import Quantity, Unit, to_decimal
+
 from .enums import ChannelKind, Direction
 
 __all__ = ["Channel"]

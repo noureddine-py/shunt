@@ -16,11 +16,11 @@ from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 
-from ..core.textio import Row, read_records
-from ..errors import DataError, IngestError
-from ..model.calendarspec import DaySchedule, Season, TouCalendar, TouWindow
-from ..model.enums import CustomerClass, DayType, Direction, PeriodKind
-from ..model.tariff import (
+from shunt.core.textio import Row, read_records
+from shunt.errors import DataError, IngestError
+from shunt.model.calendarspec import DaySchedule, Season, TouCalendar, TouWindow
+from shunt.model.enums import CustomerClass, DayType, Direction, PeriodKind
+from shunt.model.tariff import (
     Block,
     BlockEnergyCharge,
     DemandCharge,
@@ -33,8 +33,9 @@ from ..model.tariff import (
     Tariff,
     TariffVersion,
 )
-from ..money import Money, Rate
-from ..units import Unit, to_decimal
+from shunt.money import Money, Rate
+from shunt.units import Unit, to_decimal
+
 from .coerce import (
     field_date,
     field_decimal,

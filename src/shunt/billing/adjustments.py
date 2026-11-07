@@ -12,10 +12,11 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 
-from ..core.identity import normalise_id
-from ..errors import BillingError
-from ..model.enums import AdjustmentReason, ChargeKind
-from ..money import Money, RoundingMode
+from shunt.core.identity import normalise_id
+from shunt.errors import BillingError
+from shunt.model.enums import AdjustmentReason, ChargeKind
+from shunt.money import Money, RoundingMode
+
 from .charges import ChargeLine
 
 __all__ = ["Adjustment", "AdjustmentSet", "adjustment_lines"]

@@ -18,11 +18,11 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
 
-from ..derive.demand import DemandResult, billing_demand
-from ..errors import RatingError
-from ..model.enums import ChargeKind
-from ..model.quality import Quality, worst
-from ..model.tariff import (
+from shunt.derive.demand import DemandResult, billing_demand
+from shunt.errors import RatingError
+from shunt.model.enums import ChargeKind
+from shunt.model.quality import Quality, worst
+from shunt.model.tariff import (
     BlockEnergyCharge,
     DemandCharge,
     EnergyCharge,
@@ -33,9 +33,10 @@ from ..model.tariff import (
     ReactiveCharge,
     TariffVersion,
 )
-from ..money import Money
-from ..timeutil import TimeZoneSpec
-from ..units import Quantity, Unit, to_decimal
+from shunt.money import Money
+from shunt.timeutil import TimeZoneSpec
+from shunt.units import Quantity, Unit, to_decimal
+
 from .calendar import FLAT_PERIOD
 from .components import (
     RatedCharge,

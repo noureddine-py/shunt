@@ -12,22 +12,23 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
 
-from ..config import DEFAULT_CONFIG, EngineConfig
-from ..core.diagnostics import DiagnosticLog
-from ..derive.consumption import ConsumptionSpan, spans_from_reads
-from ..errors import BillingError, RatingError
-from ..ingest.catalog import Feed
-from ..ingest.readings import series_for_channel
-from ..ingest.reference import ReferenceData
-from ..model.agreement import Agreement
-from ..model.enums import ChannelKind, Direction
-from ..series.frame import IntervalSeries
-from ..series.ops import sum_series
-from ..series.quality import summarise
-from ..tariff.engine import RatingContext, rate_period
-from ..tariff.proration import ProrationBasis
-from ..tariff.schedule import spans_for_agreement
-from ..vee.pipeline import VeeSettings, run_vee
+from shunt.config import DEFAULT_CONFIG, EngineConfig
+from shunt.core.diagnostics import DiagnosticLog
+from shunt.derive.consumption import ConsumptionSpan, spans_from_reads
+from shunt.errors import BillingError, RatingError
+from shunt.ingest.catalog import Feed
+from shunt.ingest.readings import series_for_channel
+from shunt.ingest.reference import ReferenceData
+from shunt.model.agreement import Agreement
+from shunt.model.enums import ChannelKind, Direction
+from shunt.series.frame import IntervalSeries
+from shunt.series.ops import sum_series
+from shunt.series.quality import summarise
+from shunt.tariff.engine import RatingContext, rate_period
+from shunt.tariff.proration import ProrationBasis
+from shunt.tariff.schedule import spans_for_agreement
+from shunt.vee.pipeline import VeeSettings, run_vee
+
 from .determinants import SiteMeasurements, determinants_from_series, determinants_from_spans
 from .invoice import Invoice, InvoiceBuilder
 from .period import BillingPeriod

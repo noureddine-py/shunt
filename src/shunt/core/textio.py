@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
-from ..errors import IngestError
+from shunt.errors import IngestError
 
 __all__ = ["Row", "parse_delimited", "read_records", "write_delimited", "encode_row"]
 

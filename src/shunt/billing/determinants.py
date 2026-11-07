@@ -18,18 +18,19 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 
-from ..derive.consumption import ConsumptionSpan, consumption_between
-from ..derive.demand import DemandResult, demand_by_period, measured_demand
-from ..errors import RatingError
-from ..model.calendarspec import TouCalendar
-from ..model.quality import Quality, worst
-from ..series.aggregate import totals_by_period
-from ..series.frame import IntervalSeries
-from ..tariff.calendar import FLAT_PERIOD
-from ..tariff.engine import Determinants
-from ..tariff.schedule import RateSpan
-from ..timeutil import TimeZoneSpec
-from ..units import Quantity, Unit
+from shunt.derive.consumption import ConsumptionSpan, consumption_between
+from shunt.derive.demand import DemandResult, demand_by_period, measured_demand
+from shunt.errors import RatingError
+from shunt.model.calendarspec import TouCalendar
+from shunt.model.quality import Quality, worst
+from shunt.series.aggregate import totals_by_period
+from shunt.series.frame import IntervalSeries
+from shunt.tariff.calendar import FLAT_PERIOD
+from shunt.tariff.engine import Determinants
+from shunt.tariff.schedule import RateSpan
+from shunt.timeutil import TimeZoneSpec
+from shunt.units import Quantity, Unit
+
 from .period import BillingPeriod
 
 __all__ = [

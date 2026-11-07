@@ -13,13 +13,13 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 
-from ..core.diagnostics import DiagnosticLog
-from ..core.identity import ChannelKey
-from ..errors import DataError
-from ..model.quality import Quality
-from ..series.frame import IntervalSeries
-from ..timeutil import UTC
-from ..units import to_decimal
+from shunt.core.diagnostics import DiagnosticLog
+from shunt.core.identity import ChannelKey
+from shunt.errors import DataError
+from shunt.model.quality import Quality
+from shunt.series.frame import IntervalSeries
+from shunt.timeutil import UTC
+from shunt.units import to_decimal
 
 __all__ = ["Edit", "EditLog", "AppliedEdit", "EditResult", "apply_edits"]
 

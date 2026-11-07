@@ -12,7 +12,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from ..errors import DataError
+from shunt.errors import DataError
 
 __all__ = ["normalise_id", "Identifier", "ChannelKey", "is_valid_id"]
 

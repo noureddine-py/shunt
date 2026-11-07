@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from ..billing.invoice import Invoice
-from ..model.enums import ChargeKind
-from ..model.quality import Quality, worst
+from shunt.billing.invoice import Invoice
+from shunt.model.enums import ChargeKind
+from shunt.model.quality import Quality, worst
+
 from .table import Column, Table, key_values
 
 __all__ = ["render_invoice", "render_invoice_summary", "render_invoice_list"]
@@ -121,7 +122,7 @@ def render_invoice_list(invoices, title: str = "invoices") -> str:
         )
     if not items:
         return f"{title}\n(none)"
-    from ..billing.invoice import combined_total
+    from shunt.billing.invoice import combined_total
 
     total = combined_total(items, items[0].currency)
     estimated = sum(1 for invoice in items if invoice.is_estimated)

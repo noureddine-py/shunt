@@ -14,11 +14,11 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from ..core.identity import normalise_id
-from ..errors import SeriesError
-from ..series.aggregate import PeakResult, peak_demand, rolling_demand
-from ..series.frame import IntervalSeries
-from ..series.ops import sum_series
+from shunt.core.identity import normalise_id
+from shunt.errors import SeriesError
+from shunt.series.aggregate import PeakResult, peak_demand, rolling_demand
+from shunt.series.frame import IntervalSeries
+from shunt.series.ops import sum_series
 
 __all__ = ["CoincidenceEntry", "CoincidenceReport", "system_peak", "coincidence_report"]
 

@@ -12,9 +12,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
-from ..errors import BillingError
-from ..model.enums import AdjustmentReason
-from ..money import Money
+from shunt.errors import BillingError
+from shunt.model.enums import AdjustmentReason
+from shunt.money import Money
+
 from .adjustments import Adjustment
 from .invoice import Invoice
 

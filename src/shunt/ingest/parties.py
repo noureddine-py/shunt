@@ -5,10 +5,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from decimal import Decimal
 
-from ..core.textio import Row, read_records
-from ..errors import IngestError
-from ..model.channel import Channel
-from ..model.enums import (
+from shunt.core.textio import Row, read_records
+from shunt.errors import IngestError
+from shunt.model.channel import Channel
+from shunt.model.enums import (
     ChannelKind,
     CustomerClass,
     Direction,
@@ -16,9 +16,10 @@ from ..model.enums import (
     ProfileClass,
     ServiceVoltage,
 )
-from ..model.meter import Meter
-from ..model.site import Site
-from ..units import Unit
+from shunt.model.meter import Meter
+from shunt.model.site import Site
+from shunt.units import Unit
+
 from .coerce import (
     field_decimal,
     field_enum,
@@ -132,6 +133,6 @@ def parse_meters(text: str, channels: Sequence[Channel] = ()) -> tuple[Meter, ..
 
 
 def _normalised(value: str) -> str:
-    from ..core.identity import normalise_id
+    from shunt.core.identity import normalise_id
 
     return normalise_id(value, "meter id")

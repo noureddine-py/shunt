@@ -12,19 +12,19 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 
-from ..core.diagnostics import DiagnosticLog
-from ..core.identity import ChannelKey, normalise_id
-from ..core.registry import Registry
-from ..model.account import Account, BillingCycle
-from ..model.agreement import Agreement
-from ..model.calendarspec import TouCalendar
-from ..model.channel import Channel
-from ..model.meter import Meter
-from ..model.network import NetworkModel
-from ..model.site import Site
-from ..model.tariff import Tariff
-from ..tariff.calendar import CalendarLibrary
-from ..tariff.schedule import TariffLibrary
+from shunt.core.diagnostics import DiagnosticLog
+from shunt.core.identity import ChannelKey, normalise_id
+from shunt.core.registry import Registry
+from shunt.model.account import Account, BillingCycle
+from shunt.model.agreement import Agreement
+from shunt.model.calendarspec import TouCalendar
+from shunt.model.channel import Channel
+from shunt.model.meter import Meter
+from shunt.model.network import NetworkModel
+from shunt.model.site import Site
+from shunt.model.tariff import Tariff
+from shunt.tariff.calendar import CalendarLibrary
+from shunt.tariff.schedule import TariffLibrary
 
 __all__ = ["ReferenceData", "build_reference"]
 

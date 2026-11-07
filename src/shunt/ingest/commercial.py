@@ -5,13 +5,14 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
 
-from ..core.registry import Registry
-from ..core.textio import read_records
-from ..errors import IngestError
-from ..model.account import Account, BillingCycle
-from ..model.agreement import Agreement
-from ..model.enums import CustomerClass, CycleKind, ServiceVoltage
-from ..model.network import Feeder, LossFactors, NetworkModel, Substation
+from shunt.core.registry import Registry
+from shunt.core.textio import read_records
+from shunt.errors import IngestError
+from shunt.model.account import Account, BillingCycle
+from shunt.model.agreement import Agreement
+from shunt.model.enums import CustomerClass, CycleKind, ServiceVoltage
+from shunt.model.network import Feeder, LossFactors, NetworkModel, Substation
+
 from .coerce import (
     field_date,
     field_decimal,

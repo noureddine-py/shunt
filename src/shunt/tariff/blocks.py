@@ -12,10 +12,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
-from ..errors import TariffError
-from ..model.tariff import Block
-from ..money import Money, Rate
-from ..units import Quantity, Unit, to_decimal
+from shunt.errors import TariffError
+from shunt.model.tariff import Block
+from shunt.money import Money, Rate
+from shunt.units import Quantity, Unit, to_decimal
 
 __all__ = [
     "BlockShare",

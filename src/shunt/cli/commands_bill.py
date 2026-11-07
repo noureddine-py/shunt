@@ -4,20 +4,21 @@ from __future__ import annotations
 
 from argparse import Namespace
 
-from ..billing.period import BillingPeriod
-from ..billing.runner import bill_agreement, run_billing
-from ..errors import BillingError, RatingError
-from ..report.invoice import render_invoice, render_invoice_list
-from ..report.jsondoc import (
+from shunt.billing.period import BillingPeriod
+from shunt.billing.runner import bill_agreement, run_billing
+from shunt.errors import BillingError, RatingError
+from shunt.report.invoice import render_invoice, render_invoice_list
+from shunt.report.jsondoc import (
     diagnostics_document,
     error_document,
     invoice_document,
     money_document,
     render_json,
 )
-from ..report.quality import render_diagnostics
-from ..report.table import Column, Table
-from ..tariff.schedule import spans_for_agreement
+from shunt.report.quality import render_diagnostics
+from shunt.report.table import Column, Table
+from shunt.tariff.schedule import spans_for_agreement
+
 from .context import CliContext, resolve_period
 
 __all__ = ["bill", "invoice", "determinants"]
@@ -91,8 +92,8 @@ def invoice(context: CliContext, args: Namespace) -> int:
 def determinants(context: CliContext, args: Namespace) -> int:
     """Show the measured quantities a bill would be rated on."""
 
-    from ..billing.determinants import determinants_from_series, determinants_from_spans
-    from ..billing.runner import measurements_for
+    from shunt.billing.determinants import determinants_from_series, determinants_from_spans
+    from shunt.billing.runner import measurements_for
 
     period = _period(args)
     agreement = context.require_agreement(args.agreement)

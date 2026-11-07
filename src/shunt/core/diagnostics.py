@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
-from ..errors import ValidationError
+from shunt.errors import ValidationError
 
 __all__ = ["Severity", "Diagnostic", "DiagnosticLog"]
 

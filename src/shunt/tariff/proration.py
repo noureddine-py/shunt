@@ -14,10 +14,10 @@ from datetime import date
 from decimal import Decimal
 from enum import Enum
 
-from ..errors import TariffError
-from ..money import Money, Rate
-from ..timeutil import days_between, month_end, month_start
-from ..units import to_decimal
+from shunt.errors import TariffError
+from shunt.money import Money, Rate
+from shunt.timeutil import days_between, month_end, month_start
+from shunt.units import to_decimal
 
 __all__ = [
     "ProrationBasis",

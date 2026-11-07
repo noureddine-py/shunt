@@ -5,8 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
-from ..core.identity import normalise_id
-from ..errors import DataError
+from shunt.core.identity import normalise_id
+from shunt.errors import DataError
+
 from .enums import CustomerClass, CycleKind
 
 __all__ = ["BillingCycle", "Account"]

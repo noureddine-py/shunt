@@ -6,7 +6,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from ..model.quality import Quality
+from shunt.model.quality import Quality
+
 from .frame import IntervalSeries
 
 __all__ = ["Gap", "find_gaps", "longest_gap", "gap_minutes", "coverage_ratio", "has_gap_longer_than"]

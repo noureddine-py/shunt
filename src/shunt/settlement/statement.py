@@ -13,10 +13,11 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
-from ..core.hashing import short_fingerprint
-from ..core.identity import normalise_id
-from ..errors import SettlementError
-from ..units import Quantity, Unit
+from shunt.core.hashing import short_fingerprint
+from shunt.core.identity import normalise_id
+from shunt.errors import SettlementError
+from shunt.units import Quantity, Unit
+
 from .allocation import AllocationBasis, AllocationResult, allocate_residual
 from .reconcile import ReconciliationResult, reconcile
 

@@ -11,9 +11,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
-from ..core.diagnostics import DiagnosticLog
-from ..series.frame import IntervalSeries
-from ..series.quality import QualityReport, summarise
+from shunt.core.diagnostics import DiagnosticLog
+from shunt.series.frame import IntervalSeries
+from shunt.series.quality import QualityReport, summarise
+
 from .edits import Edit, EditResult, apply_edits
 from .estimate import EstimationPolicy, EstimationResult, estimate
 from .rules import DEFAULT_RULES, ValidationContext, ValidationReport, ValidationRule, run_rules

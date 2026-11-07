@@ -10,10 +10,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from ..core.identity import normalise_id
-from ..core.registry import Registry
-from ..errors import DataError, SettlementError
-from ..units import to_decimal
+from shunt.core.identity import normalise_id
+from shunt.core.registry import Registry
+from shunt.errors import DataError, SettlementError
+from shunt.units import to_decimal
+
 from .enums import ServiceVoltage
 
 __all__ = ["Substation", "Feeder", "LossFactors", "NetworkModel"]

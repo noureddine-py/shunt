@@ -5,15 +5,16 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 
-from ..core.identity import ChannelKey
-from ..core.textio import read_records
-from ..errors import IngestError
-from ..model.channel import Channel
-from ..model.enums import ReadType
-from ..model.quality import Quality
-from ..model.reading import IntervalRecord, RegisterRead
-from ..series.frame import IntervalSeries
-from ..timeutil import floor_to, format_instant
+from shunt.core.identity import ChannelKey
+from shunt.core.textio import read_records
+from shunt.errors import IngestError
+from shunt.model.channel import Channel
+from shunt.model.enums import ReadType
+from shunt.model.quality import Quality
+from shunt.model.reading import IntervalRecord, RegisterRead
+from shunt.series.frame import IntervalSeries
+from shunt.timeutil import floor_to, format_instant
+
 from .coerce import (
     field_date,
     field_decimal,

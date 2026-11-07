@@ -14,12 +14,12 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from enum import Enum
 
-from ..errors import DataError
-from ..model.quality import Quality
-from ..series.frame import IntervalSeries
-from ..series.gaps import Gap, find_gaps
-from ..timeutil import UTC_ZONE, TimeZoneSpec, minutes_of_day
-from ..units import to_decimal
+from shunt.errors import DataError
+from shunt.model.quality import Quality
+from shunt.series.frame import IntervalSeries
+from shunt.series.gaps import Gap, find_gaps
+from shunt.timeutil import UTC_ZONE, TimeZoneSpec, minutes_of_day
+from shunt.units import to_decimal
 
 __all__ = [
     "EstimationMethod",

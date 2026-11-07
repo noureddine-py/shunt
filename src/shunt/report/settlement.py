@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from ..settlement.statement import SettlementStatement
+from shunt.settlement.statement import SettlementStatement
+
 from .table import Column, Table, key_values
 
 __all__ = ["render_statement", "render_allocation", "render_statement_summary"]
