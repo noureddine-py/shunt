@@ -22,6 +22,8 @@ jobs:
         run: python -m pytest -q
       - name: Compile check
         run: python -m compileall -q shunt tests
+      - name: Lint
+        run: python -m ruff check shunt tests examples
       - name: Sample feed is reproducible
         run: |
           python examples/build_sample_feed.py
