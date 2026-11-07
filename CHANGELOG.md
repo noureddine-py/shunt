@@ -49,6 +49,9 @@ tagged when a layer of the engine becomes usable on its own.
   Wh and MWh channels, and leaves reactive channels alone.
 * `vee.negative` no longer flags net channels, whose readings are negative
   whenever the site exports.
+* The `vee` command runs the pipeline with the channel's settings, as billing
+  does. It used the defaults, so on an export channel it reported every
+  sunny afternoon as a spike and showed the estimates that would replace it.
 
 ## 0.6.0
 

@@ -104,6 +104,14 @@ class TestCommands:
         assert code == 0
         assert "validation" in text and "estimation" in text
 
+    def test_vee_runs_the_rules_billing_runs_for_that_channel(self):
+        # M-3001:2 is a solar export channel: its midday output is many times
+        # its daily mean, and the spike rule is not applied to export.
+        code, text = invoke("vee", "M-3001:2", "--from", "2026-01-01", "--to", "2026-01-16")
+        assert code == 0
+        assert "vee.spike" not in text
+        assert "Changed  : 0" in text
+
     def test_vee_rejects_a_malformed_channel(self):
         code, text = invoke("vee", "M-1002", "--from", "2026-01-01", "--to", "2026-01-08")
         assert code == 2 and "meter:channel" in text

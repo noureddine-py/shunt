@@ -104,6 +104,6 @@ def vee(context: CliContext, args: Namespace) -> int:
     from ..vee.pipeline import run_vee
 
     raw = context.channel_series(key, start, end, clean=False)
-    outcome = run_vee(raw)
+    outcome = run_vee(raw, context.vee_settings(key))
     context.emit(render_vee(outcome, str(key)))
     return 0
