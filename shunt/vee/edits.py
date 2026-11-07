@@ -26,7 +26,12 @@ __all__ = ["Edit", "EditLog", "EditResult", "apply_edits"]
 
 @dataclass(frozen=True, slots=True)
 class Edit:
-    """One interval, replaced by hand."""
+    """One interval, replaced by hand.
+
+    ``quality`` may be any usable quality except ``ACTUAL``.  A value typed
+    in by a person is not a measurement, and marking it as one would let a
+    correction pass downstream as metered data.
+    """
 
     key: ChannelKey
     start: datetime
@@ -43,6 +48,12 @@ class Edit:
         object.__setattr__(self, "value", to_decimal(self.value))
         if self.quality.is_absent:
             raise DataError("an edit must supply a usable value", channel=str(self.key))
+        if self.quality.is_measured:
+            raise DataError(
+                "an edit cannot be marked as a measurement",
+                channel=str(self.key),
+                quality=self.quality.label,
+            )
 
     def describe(self) -> str:
         who = self.author or "unknown"
@@ -109,6 +120,9 @@ def apply_edits(
     An edit for an interval the series does not contain is rejected rather
     than ignored: it usually means the wrong period was loaded, and silently
     dropping it would leave the operator believing the correction was made.
+    So is an edit stamped between two interval boundaries, which names an
+    interval of some other length and would otherwise land on whichever
+    interval of this series contains the instant.
     """
 
     values = list(series.values)
@@ -124,6 +138,9 @@ def apply_edits(
             rejected.append((edit, "edit is outside the series"))
             continue
         index = series.index_of(edit.start)
+        if series.start + series.resolution * index != edit.start:
+            rejected.append((edit, "edit does not start on an interval boundary"))
+            continue
         values[index] = edit.value
         qualities[index] = edit.quality
         applied.append(edit)
