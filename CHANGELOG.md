@@ -92,6 +92,10 @@ tagged when a layer of the engine becomes usable on its own.
 * When the median absolute deviation is zero, anomaly scores fall back to the
   mean absolute deviation and the threshold still applies. Every day off the
   median used to be flagged with a fixed score of 999, whatever the threshold.
+* Benchmarks rank ties together and give a site alone in its group no
+  percentile (it was reported at the 100th, so in its class's top decile).
+  The `benchmark` command leaves out sites with no usable data in the period,
+  which used to be ranked on their zeros, and exits 1 when none have any.
 
 ## 0.6.0
 

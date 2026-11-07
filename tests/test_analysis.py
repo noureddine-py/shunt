@@ -185,6 +185,20 @@ class TestBenchmark:
         combined = rank_sites(self._metrics(), within_class=False)
         assert {result.of for result in combined} == {2}
 
+    def test_a_site_alone_in_its_class_has_no_percentile(self):
+        results = rank_sites(self._metrics())
+        assert all(result.percentile is None for result in results)
+        assert not any(result.is_top_decile or result.is_bottom_decile for result in results)
+        assert "no peers" in results[0].describe()
+
+    def test_equal_values_share_a_rank(self):
+        houses = [
+            metrics_for(Site(site_id, customer_class=CustomerClass.RESIDENTIAL), shaped_days(7, peak=peak), 7)
+            for site_id, peak in (("S-1", 4), ("S-2", 2), ("S-3", 4), ("S-4", 1))
+        ]
+        ranks = {result.metrics.site_id: result.rank for result in rank_sites(houses)}
+        assert ranks == {"S-1": 1, "S-3": 1, "S-2": 3, "S-4": 4}
+
     def test_percentiles_bound_at_a_hundred(self):
         assert percentile([Decimal(1), Decimal(2)], Decimal(2)) == Decimal(100)
         assert percentile([Decimal(1), Decimal(2)], Decimal(1)) == Decimal(50)
