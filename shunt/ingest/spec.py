@@ -152,6 +152,11 @@ FEED_SPECS: tuple[FileSpec, ...] = (
         optional=("name", "nominal_voltage", "loss_percent", "substation_name", "substation_voltage"),
         description="feeders and substations",
     ),
+    FileSpec(
+        name="losses",
+        required=("voltage", "loss_percent"),
+        description="loss percentages by service voltage",
+    ),
 )
 
 _BY_NAME: Mapping[str, FileSpec] = {spec.name: spec for spec in FEED_SPECS}

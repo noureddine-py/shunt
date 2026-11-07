@@ -106,6 +106,10 @@ tagged when a layer of the engine becomes usable on its own.
 * `--format json` for `describe`, `validate`, `bill`, `invoice` and `settle`:
   one document on standard output with sorted keys and every figure as a
   plain-notation string, built by `shunt.report.jsondoc`.
+* `losses.csv` supplies loss percentages by service voltage, which a feed had
+  no way to give, and a feeder with a blank `loss_percent` now defers to it
+  instead of settling at zero losses (`Feeder.loss_percent` is `None` until
+  measured).
 
 ## 0.6.0
 

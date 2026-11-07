@@ -280,6 +280,15 @@ class TestNetwork:
         with pytest.raises(SettlementError, match="unknown substation"):
             model.add_feeder(Feeder("F-1", "SUB-1"))
 
+    def test_a_feeder_with_no_loss_figure_settles_at_its_voltage(self):
+        model = NetworkModel(losses=LossFactors(((ServiceVoltage.SECONDARY, Decimal("7")),)))
+        model.add_substation(Substation("SUB-1"))
+        model.add_feeder(Feeder("F-1", "SUB-1"))
+        model.add_feeder(Feeder("F-2", "SUB-1", loss_percent="3"))
+        assert Feeder("F-9", "SUB-1").loss_factor is None
+        assert model.loss_factor_for("F-1", ServiceVoltage.SECONDARY) == Decimal("1.07")
+        assert model.loss_factor_for("F-2", ServiceVoltage.SECONDARY) == Decimal("1.03")
+
     def test_loss_factor_falls_back_to_the_voltage_table(self):
         model = NetworkModel(losses=LossFactors(((ServiceVoltage.PRIMARY, Decimal("2")),), Decimal("6")))
         assert model.loss_factor_for(None, ServiceVoltage.PRIMARY) == Decimal("1.02")
