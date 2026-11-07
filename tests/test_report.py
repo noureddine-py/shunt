@@ -185,6 +185,19 @@ class TestSettlementReport:
         assert "allocation (consumption)" in text
         assert "S-1" in text
 
+    def test_statement_lists_the_sites_with_incomplete_data(self):
+        statement = build_statement(
+            "F-1",
+            date(2026, 1, 1),
+            date(2026, 2, 1),
+            Quantity("1004"),
+            {"S-1": Quantity("600"), "S-2": Quantity("400")},
+            data_gaps=[("S-3", "no interval data; not accounted for")],
+        )
+        text = render_statement(statement)
+        assert "incomplete data" in text and "S-3" in text and "Publishable: no" in text
+        assert "incomplete data" not in render_statement(self._statement())
+
     def test_allocation_table_marks_profiled_sites(self):
         text = render_allocation(self._statement())
         assert "profiled" in text

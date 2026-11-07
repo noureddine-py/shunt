@@ -26,7 +26,13 @@ def render_statement(statement: SettlementStatement) -> str:
             ("Fingerprint", statement.fingerprint()),
         ]
     )
-    return "\n".join([header, "", render_allocation(statement)])
+    parts = [header, "", render_allocation(statement)]
+    if statement.data_gaps:
+        gaps = Table((Column("site"), Column("reason")), title="incomplete data")
+        for site_id, reason in statement.data_gaps:
+            gaps.add(site_id, reason)
+        parts.extend(["", gaps.render()])
+    return "\n".join(parts)
 
 
 def render_allocation(statement: SettlementStatement) -> str:

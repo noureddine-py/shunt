@@ -8,7 +8,7 @@ a corrected run produces a new one with a higher version.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -25,7 +25,14 @@ __all__ = ["SettlementStatement", "build_statement"]
 
 @dataclass(frozen=True, slots=True)
 class SettlementStatement:
-    """One supply point, one period, one published set of figures."""
+    """One supply point, one period, one published set of figures.
+
+    ``data_gaps`` names the sites whose energy for the period is not fully
+    known, each with a reason: intervals that are still missing after VEE,
+    or no interval data at all.  Their figures understate what they drew, so
+    the residual overstates what is unaccounted for, and a statement with a
+    gap is not publishable however small the residual looks.
+    """
 
     statement_id: str
     feeder_id: str
@@ -36,9 +43,15 @@ class SettlementStatement:
     version: int = 1
     generated_on: date | None = None
     notes: tuple[str, ...] = field(default_factory=tuple)
+    data_gaps: tuple[tuple[str, str], ...] = field(default_factory=tuple)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "feeder_id", normalise_id(self.feeder_id, "feeder id"))
+        object.__setattr__(
+            self,
+            "data_gaps",
+            tuple((normalise_id(site_id, "site id"), reason) for site_id, reason in self.data_gaps),
+        )
         if self.end_on <= self.start_on:
             raise SettlementError("settlement period is empty", statement_id=self.statement_id)
         if self.version < 1:
@@ -57,10 +70,16 @@ class SettlementStatement:
         return self.reconciliation.residual
 
     @property
-    def is_publishable(self) -> bool:
-        """A statement outside tolerance is investigated, not published."""
+    def is_complete(self) -> bool:
+        """Whether every site's energy for the period is known."""
 
-        return self.reconciliation.within_tolerance and self.allocation.is_balanced
+        return not self.data_gaps
+
+    @property
+    def is_publishable(self) -> bool:
+        """A statement outside tolerance, or built on gaps, is investigated, not published."""
+
+        return self.reconciliation.within_tolerance and self.allocation.is_balanced and self.is_complete
 
     @property
     def site_count(self) -> int:
@@ -94,6 +113,7 @@ class SettlementStatement:
             version=self.version + 1,
             generated_on=self.generated_on,
             notes=self.notes + ((notes,) if notes else ()),
+            data_gaps=self.data_gaps,
         )
 
     def describe(self) -> str:
@@ -114,8 +134,15 @@ def build_statement(
     tolerance: object = "0.005",
     profiled: tuple[str, ...] = (),
     generated_on: date | None = None,
+    data_gaps: Sequence[tuple[str, str]] = (),
 ) -> SettlementStatement:
-    """Reconcile a supply point and allocate whatever did not reconcile."""
+    """Reconcile a supply point and allocate whatever did not reconcile.
+
+    ``data_gaps`` lists ``(site_id, reason)`` for every site behind the
+    supply point whose energy is not fully known; see
+    :class:`SettlementStatement`.  A site may be listed there without being
+    in ``site_totals``, when there was nothing to total.
+    """
 
     if not site_totals:
         raise SettlementError("a statement needs at least one site", feeder_id=feeder_id)
@@ -130,6 +157,7 @@ def build_statement(
         reconciliation=result,
         allocation=allocation,
         generated_on=generated_on or end_on,
+        data_gaps=tuple(data_gaps),
     )
 
 
