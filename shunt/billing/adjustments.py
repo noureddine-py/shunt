@@ -8,9 +8,9 @@ not generate a second round of tax.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
-from typing import Iterable, Sequence
 
 from ..core.identity import normalise_id
 from ..errors import BillingError

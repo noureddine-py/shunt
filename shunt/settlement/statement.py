@@ -8,10 +8,10 @@ a corrected run produces a new one with a higher version.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
-from typing import Mapping
 
 from ..core.hashing import short_fingerprint
 from ..core.identity import normalise_id
@@ -81,7 +81,7 @@ class SettlementStatement:
             tuple((share.site_id, share.metered.value) for share in self.allocation.shares),
         )
 
-    def superseded_by(self, notes: str = "") -> "SettlementStatement":
+    def superseded_by(self, notes: str = "") -> SettlementStatement:
         """The next version of this statement, before its figures are replaced."""
 
         return SettlementStatement(

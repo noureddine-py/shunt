@@ -8,7 +8,7 @@ operator running a billing cycle wants to know what went wrong and not where.
 from __future__ import annotations
 
 import sys
-from typing import Callable, Sequence
+from collections.abc import Callable, Sequence
 
 from ..errors import ShuntError
 from .args import build_parser, describe_commands

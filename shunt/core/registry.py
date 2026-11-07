@@ -8,7 +8,8 @@ instead of a bare ``KeyError``.
 
 from __future__ import annotations
 
-from typing import Callable, Generic, Iterable, Iterator, Mapping, TypeVar
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from typing import Generic, TypeVar
 
 from ..errors import DataError
 
@@ -34,8 +35,8 @@ class Registry(Generic[K, T]):
         label: str,
         items: Iterable[T],
         key: Callable[[T], K],
-    ) -> "Registry[K, T]":
-        registry: "Registry[K, T]" = cls(label)
+    ) -> Registry[K, T]:
+        registry: Registry[K, T] = cls(label)
         for item in items:
             registry.add(key(item), item)
         return registry
@@ -65,7 +66,7 @@ class Registry(Generic[K, T]):
         except KeyError:
             raise DataError(f"unknown {self._label}", key=str(key)) from None
 
-    def freeze(self) -> "Registry[K, T]":
+    def freeze(self) -> Registry[K, T]:
         self._frozen = True
         return self
 

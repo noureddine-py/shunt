@@ -12,9 +12,9 @@ separated by ``|``, with ``*`` for the final unbounded block::
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
-from typing import Sequence
 
 from ..core.textio import Row, read_records
 from ..errors import IngestError

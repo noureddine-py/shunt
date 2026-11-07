@@ -9,9 +9,9 @@ gap inside tolerance is a run that should not be published.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Mapping
 
 from ..errors import SettlementError
 from ..units import Quantity, Unit, to_decimal

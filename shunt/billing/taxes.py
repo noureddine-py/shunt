@@ -12,10 +12,10 @@ other way round.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
-from typing import Iterable, Sequence
 
 from ..core.identity import normalise_id
 from ..errors import BillingError

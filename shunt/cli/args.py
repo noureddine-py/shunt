@@ -8,8 +8,8 @@ so a new command is one entry rather than a scattering of edits.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Sequence
 
 __all__ = ["CommandSpec", "COMMANDS", "build_parser", "command_names", "describe_commands"]
 

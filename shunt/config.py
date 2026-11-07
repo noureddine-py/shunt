@@ -9,8 +9,9 @@ in.  The object is frozen; a caller that needs a variation asks for one with
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from typing import Any, Mapping
+from typing import Any
 
 from .errors import ConfigError
 from .money import ROUNDING_MODES, RoundingMode
@@ -107,11 +108,11 @@ class EngineConfig:
     def intervals_per_day(self) -> int:
         return 1440 // self.resolution_minutes
 
-    def replace(self, **changes: Any) -> "EngineConfig":
+    def replace(self, **changes: Any) -> EngineConfig:
         return replace(self, **changes)
 
     @classmethod
-    def from_mapping(cls, values: Mapping[str, Any]) -> "EngineConfig":
+    def from_mapping(cls, values: Mapping[str, Any]) -> EngineConfig:
         """Build a config from a plain mapping, as read from a file."""
 
         known = {f for f in cls.__dataclass_fields__}

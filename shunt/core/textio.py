@@ -9,8 +9,8 @@ data rather than a record separator.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import Iterable, Iterator, Sequence
 
 from ..errors import IngestError
 

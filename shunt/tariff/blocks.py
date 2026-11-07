@@ -8,9 +8,9 @@ the thresholds by the wrong number of days on a short bill.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Sequence
 
 from ..errors import TariffError
 from ..model.tariff import Block

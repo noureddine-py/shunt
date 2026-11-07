@@ -9,9 +9,9 @@ laundering itself into an actual total by being added to one.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from datetime import timedelta
 from decimal import Decimal
-from typing import Callable, Iterable
 
 from ..errors import SeriesError
 from ..model.quality import Quality

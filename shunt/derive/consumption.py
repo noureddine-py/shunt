@@ -9,10 +9,10 @@ an estimated span however good the closing read is.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Sequence
 
 from ..errors import MeterError
 from ..model.channel import Channel

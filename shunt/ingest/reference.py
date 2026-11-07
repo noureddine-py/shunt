@@ -8,9 +8,9 @@ names a calendar that was actually supplied.  That is what lives here.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Iterable, Sequence
 
 from ..core.diagnostics import DiagnosticLog
 from ..core.identity import ChannelKey

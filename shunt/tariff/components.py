@@ -8,9 +8,9 @@ is the arithmetic layer between the two, and every function in it is pure.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Sequence
 
 from ..errors import RatingError
 from ..model.enums import ChargeKind
@@ -69,7 +69,7 @@ class RatedCharge:
 
         return -self.amount if self.is_credit else self.amount
 
-    def with_detail(self, *lines: str) -> "RatedCharge":
+    def with_detail(self, *lines: str) -> RatedCharge:
         return RatedCharge(
             code=self.code,
             kind=self.kind,

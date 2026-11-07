@@ -19,9 +19,9 @@ Vocabulary used throughout:
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
-from typing import Iterator
 
 from .errors import ConfigError, DataError
 

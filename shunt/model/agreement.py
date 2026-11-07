@@ -100,7 +100,7 @@ class Agreement:
         upper = min(end, self.end_on) if self.end_on else end
         return (lower, upper) if lower < upper else None
 
-    def overlaps(self, other: "Agreement") -> bool:
+    def overlaps(self, other: Agreement) -> bool:
         if self.site_id != other.site_id or self.agreement_id == other.agreement_id:
             return False
         start = max(self.start_on, other.start_on)

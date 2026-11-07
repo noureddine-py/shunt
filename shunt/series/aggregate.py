@@ -9,10 +9,10 @@ begins in, even if the boundary falls inside it.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from typing import Iterator
 
 from ..errors import SeriesError
 from ..model.calendarspec import TouCalendar

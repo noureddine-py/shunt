@@ -9,10 +9,11 @@ needs to be stable goes through :func:`fingerprint`.
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any
 
 __all__ = ["canonical", "fingerprint", "short_fingerprint", "combine"]
 
@@ -28,7 +29,7 @@ def canonical(value: Any) -> str:
         return f"enum:{type(value).__name__}.{value.name}"
     if isinstance(value, Decimal):
         return f"num:{value.normalize():f}"
-    if isinstance(value, (int, float)):
+    if isinstance(value, int | float):
         return f"num:{Decimal(str(value)).normalize():f}"
     if isinstance(value, datetime):
         return f"ts:{value.isoformat()}"
@@ -39,9 +40,9 @@ def canonical(value: Any) -> str:
     if isinstance(value, Mapping):
         body = ",".join(f"{canonical(k)}={canonical(v)}" for k, v in sorted(value.items(), key=lambda kv: canonical(kv[0])))
         return "{" + body + "}"
-    if isinstance(value, (list, tuple)) or (isinstance(value, Sequence) and not isinstance(value, (str, bytes))):
+    if isinstance(value, list | tuple) or (isinstance(value, Sequence) and not isinstance(value, str | bytes)):
         return "[" + ",".join(canonical(item) for item in value) + "]"
-    if isinstance(value, (set, frozenset)):
+    if isinstance(value, set | frozenset):
         return "<" + ",".join(sorted(canonical(item) for item in value)) + ">"
     if hasattr(value, "fingerprint_parts"):
         return canonical(value.fingerprint_parts())

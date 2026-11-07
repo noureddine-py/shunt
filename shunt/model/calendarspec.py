@@ -12,9 +12,9 @@ midnight (``start_minute > end_minute``); the night rate normally does.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Iterable
 
 from ..core.identity import normalise_id
 from ..errors import TariffError
@@ -246,7 +246,7 @@ class TouCalendar:
                     seen.append(period)
         return tuple(seen)
 
-    def with_holidays(self, days: Iterable[date]) -> "TouCalendar":
+    def with_holidays(self, days: Iterable[date]) -> TouCalendar:
         return TouCalendar(
             code=self.code,
             name=self.name,

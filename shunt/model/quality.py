@@ -8,9 +8,9 @@ contains one missing interval cannot be described as fully measured.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum
-from typing import Iterable
 
 from ..errors import DataError
 
@@ -33,7 +33,7 @@ class Quality(Enum):
         self.aliases = aliases
 
     @classmethod
-    def parse(cls, text: str) -> "Quality":
+    def parse(cls, text: str) -> Quality:
         wanted = str(text).strip().lower()
         if not wanted:
             return cls.ACTUAL
@@ -42,10 +42,10 @@ class Quality(Enum):
                 return member
         raise DataError("unknown quality flag", value=text)
 
-    def __lt__(self, other: "Quality") -> bool:
+    def __lt__(self, other: Quality) -> bool:
         return self.rank < other.rank
 
-    def __le__(self, other: "Quality") -> bool:
+    def __le__(self, other: Quality) -> bool:
         return self.rank <= other.rank
 
     @property
@@ -62,7 +62,7 @@ class Quality(Enum):
     def is_absent(self) -> bool:
         return self in (Quality.MISSING, Quality.SUSPECT)
 
-    def combine(self, other: "Quality") -> "Quality":
+    def combine(self, other: Quality) -> Quality:
         """The quality of a value derived from two others."""
 
         return self if self.rank >= other.rank else other
@@ -86,7 +86,7 @@ class QualityMix:
     counts: tuple[tuple[Quality, int], ...]
 
     @classmethod
-    def of(cls, qualities: Iterable[Quality]) -> "QualityMix":
+    def of(cls, qualities: Iterable[Quality]) -> QualityMix:
         tally: dict[Quality, int] = {}
         for quality in qualities:
             tally[quality] = tally.get(quality, 0) + 1

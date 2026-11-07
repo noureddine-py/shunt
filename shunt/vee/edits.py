@@ -8,10 +8,10 @@ else, and applying the same edit twice produces the same series.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Iterable, Sequence
 
 from ..core.diagnostics import DiagnosticLog
 from ..core.identity import ChannelKey
