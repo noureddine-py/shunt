@@ -9,7 +9,7 @@ order and the order matters:
 3. **Editing** runs last, because a human looking at the estimated series is
    the final authority.
 
-`shunt.vee.pipeline.run_vee` returns every intermediate series — raw,
+`shunt.engine.vee.pipeline.run_vee` returns every intermediate series — raw,
 validated, estimated, final — so a reviewer can see what each stage did.
 
 ## Rules

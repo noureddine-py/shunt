@@ -6,6 +6,48 @@ tagged when a layer of the engine becomes usable on its own.
 
 ## Unreleased
 
+### Layout (breaking: module paths change)
+
+The package is reorganised around what each part is for; see
+`docs/architecture.md`. Behaviour does not change: every command produces the
+same output on the sample feed, and the same tests pass.
+
+* The package lives under `src/`. Install it (`pip install -e ".[dev]"`)
+  before running the CLI or the tests from a clone.
+* **Top-level API.** `from shunt import load_feed, run_billing, settle_feeder,
+  BillingPeriod, BillingOptions, MeterReader, ...` is the supported way in.
+  Prefer it to the module paths below, which may move again.
+* **Settlement is a library call.** `shunt.settle_feeder` does what the
+  `settle` command did, which until now was the only way to run it.
+* **One way to measure a channel.** `shunt.services.metering.MeterReader`
+  lays a channel's records on the grid and runs VEE with that channel's
+  settings. Billing and the CLI each had their own copy; both use it now.
+* The import rules are a declared dependency graph in
+  `tests/test_architecture.py` rather than a single ordered list, and the
+  diagram in the architecture document is checked against it. Imports
+  across packages are absolute; ruff refuses `from ..x import`.
+* Tests mirror the source layout. Builders shared between tests are in
+  `tests/builders.py`, not `conftest.py`.
+
+Where things went:
+
+| was | now |
+|---|---|
+| `shunt.errors`, `shunt.units`, `shunt.money`, `shunt.timeutil`, `shunt.config` | `shunt.core.errors`, `shunt.core.units`, ... |
+| `shunt.core.textio` | `shunt.ingest.textio` |
+| `shunt.model.*` | `shunt.domain.*` |
+| `shunt.model.calendarspec` | `shunt.domain.calendar` |
+| `shunt.ingest.catalog.Feed` | `shunt.domain.feed.Feed` |
+| `shunt.ingest.readings.group_reads`, `group_intervals` | `shunt.domain.feed` |
+| `shunt.ingest.reference` | `shunt.domain.reference` |
+| `shunt.tariff.schedule.TariffLibrary` | `shunt.domain.tariff.TariffLibrary` |
+| `shunt.tariff.calendar.CalendarLibrary`, `flat_calendar`, `FLAT_PERIOD` | `shunt.domain.calendar` |
+| `shunt.series`, `vee`, `derive`, `tariff`, `billing`, `settlement`, `analysis` | `shunt.engine.series`, `shunt.engine.vee`, ... |
+| `shunt.billing.runner` | `shunt.services.billing` |
+| `shunt.ingest.readings.series_for_channel` | `shunt.services.metering.series_for_channel` |
+
+### Fixes
+
 * Cross-file checks run by `load_feed` now reach `Feed.diagnostics`; an empty
   log passed to `ReferenceData.validate` was being swapped for a new one, so
   `validate` reported a clean feed whatever the reference data said. The

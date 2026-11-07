@@ -1,6 +1,6 @@
 """Bill the sample feed for a fortnight and print what came out.
 
-    PYTHONPATH=. python examples/bill_a_month.py
+    python examples/bill_a_month.py      # after pip install -e .
 """
 
 from __future__ import annotations
@@ -8,11 +8,16 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
-from shunt.billing.period import BillingPeriod
-from shunt.billing.runner import BillingOptions, run_billing
-from shunt.billing.taxes import TaxRule, TaxTable
-from shunt.config import EngineConfig, lookup_zone
-from shunt.ingest.catalog import DirectorySource, load_feed
+from shunt import (
+    BillingOptions,
+    BillingPeriod,
+    DirectorySource,
+    EngineConfig,
+    load_feed,
+    lookup_zone,
+    run_billing,
+)
+from shunt.engine.billing.taxes import TaxRule, TaxTable
 from shunt.report.invoice import render_invoice, render_invoice_list
 from shunt.report.quality import render_diagnostics
 

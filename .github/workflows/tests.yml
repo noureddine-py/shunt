@@ -27,9 +27,9 @@ jobs:
           python -m coverage run -m pytest -q
           python -m coverage report
       - name: Compile check
-        run: python -m compileall -q shunt tests
+        run: python -m compileall -q src tests
       - name: Lint
-        run: python -m ruff check shunt tests examples
+        run: python -m ruff check src tests examples
       - name: Type check
         run: python -m mypy
       - name: Sample feed is reproducible
