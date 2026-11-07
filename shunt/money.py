@@ -242,7 +242,11 @@ def allocate(amount: Money, weights: Sequence[object], mode: str = RoundingMode.
     allocated = sum(floored)
     remainder = int(((target - allocated) / exponent).to_integral_value())
 
-    order = sorted(range(len(raw)), key=lambda i: (-(raw[i] - floored[i]), i))
+    # Largest fractional part first, by size: for a negative amount the parts
+    # were rounded toward zero, so the leftover is negative and goes to the
+    # parts that lost the most, which makes a credit split the mirror image of
+    # the same charge.
+    order = sorted(range(len(raw)), key=lambda i: (-abs(raw[i] - floored[i]), i))
     step = exponent if remainder >= 0 else -exponent
     for position in range(abs(remainder)):
         index = order[position % len(order)]
