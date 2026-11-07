@@ -9,12 +9,12 @@ from datetime import date
 from pathlib import Path
 
 from shunt.billing.period import BillingPeriod
-from shunt.billing.runner import BillingOptions, run_billing
 from shunt.billing.taxes import TaxRule, TaxTable
 from shunt.core.config import EngineConfig, lookup_zone
 from shunt.ingest.catalog import DirectorySource, load_feed
 from shunt.report.invoice import render_invoice, render_invoice_list
 from shunt.report.quality import render_diagnostics
+from shunt.services.billing import BillingOptions, run_billing
 
 FEED = Path(__file__).resolve().parent / "sample_utility"
 PERIOD = BillingPeriod(date(2026, 1, 1), date(2026, 1, 16))

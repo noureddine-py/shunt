@@ -5,7 +5,6 @@ from __future__ import annotations
 from argparse import Namespace
 
 from shunt.billing.period import BillingPeriod
-from shunt.billing.runner import bill_agreement, run_billing
 from shunt.core.errors import BillingError, RatingError
 from shunt.report.invoice import render_invoice, render_invoice_list
 from shunt.report.jsondoc import (
@@ -17,6 +16,7 @@ from shunt.report.jsondoc import (
 )
 from shunt.report.quality import render_diagnostics
 from shunt.report.table import Column, Table
+from shunt.services.billing import bill_agreement, run_billing
 from shunt.tariff.schedule import spans_for_agreement
 
 from .context import CliContext, resolve_period
@@ -93,7 +93,7 @@ def determinants(context: CliContext, args: Namespace) -> int:
     """Show the measured quantities a bill would be rated on."""
 
     from shunt.billing.determinants import determinants_from_series, determinants_from_spans
-    from shunt.billing.runner import measurements_for
+    from shunt.services.billing import measurements_for
 
     period = _period(args)
     agreement = context.require_agreement(args.agreement)

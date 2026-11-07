@@ -3,7 +3,7 @@
 from .catalog import DirectorySource, FeedSource, MappingSource, load_feed, missing_files
 from .commercial import parse_accounts, parse_agreements, parse_cycles, parse_losses, parse_network
 from .parties import parse_channels, parse_meters, parse_sites
-from .readings import parse_intervals, parse_reads, series_for_channel
+from .readings import parse_intervals, parse_reads
 from .spec import FEED_SPECS, FileSpec, describe_feed, known_files, spec_for
 from .tariffs import parse_blocks, parse_calendars, parse_holidays, parse_tariffs
 from .textio import Row, encode_row, read_records, write_delimited
@@ -35,7 +35,6 @@ __all__ = [
     "parse_sites",
     "parse_tariffs",
     "read_records",
-    "series_for_channel",
     "spec_for",
     "write_delimited",
 ]

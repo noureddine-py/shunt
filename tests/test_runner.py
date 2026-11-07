@@ -15,13 +15,13 @@ from shunt.billing.determinants import (
     flat_determinants,
 )
 from shunt.billing.period import BillingPeriod
-from shunt.billing.runner import BillingOptions, bill_agreement, measurements_for, run_billing
 from shunt.billing.taxes import TaxRule, TaxTable
 from shunt.core.config import EngineConfig, lookup_zone
 from shunt.core.errors import BillingError, RatingError
 from shunt.core.units import Quantity
 from shunt.domain.calendar import FLAT_PERIOD, flat_calendar
 from shunt.domain.quality import Quality
+from shunt.services.billing import BillingOptions, bill_agreement, measurements_for, run_billing
 from shunt.tariff.schedule import RateSpan
 
 PERIOD = BillingPeriod(date(2026, 1, 1), date(2026, 1, 3))

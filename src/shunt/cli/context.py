@@ -13,16 +13,21 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import TextIO
 
-from shunt.billing.runner import BillingOptions
 from shunt.billing.taxes import TaxTable
 from shunt.core.config import DEFAULT_CONFIG, EngineConfig, lookup_zone
 from shunt.core.diagnostics import DiagnosticLog
 from shunt.core.errors import CliError
-from shunt.core.identity import normalise_id
+from shunt.core.identity import ChannelKey, normalise_id
 from shunt.core.timeutil import parse_date
 from shunt.domain.agreement import Agreement
 from shunt.domain.feed import Feed
 from shunt.ingest.catalog import DirectorySource, load_feed
+from shunt.series.frame import IntervalSeries
+from shunt.services.billing import BillingOptions
+from shunt.services.metering import MeterReader
+from shunt.services.settlement import SettlementOptions
+from shunt.vee.estimate import EstimationPolicy
+from shunt.vee.pipeline import VeeOutcome, VeeSettings
 
 __all__ = ["CliContext", "build_context", "resolve_period"]
 
@@ -38,6 +43,7 @@ class CliContext:
     writer: Callable[[str], None] = print
     #: ``"json"`` when the command should write a document, not a report.
     output_format: str = "text"
+    _reader: MeterReader | None = field(default=None, init=False, repr=False, compare=False)
 
     @property
     def wants_json(self) -> bool:
@@ -51,6 +57,21 @@ class CliContext:
     def diagnostics(self) -> DiagnosticLog:
         return self.feed.diagnostics
 
+    @property
+    def reader(self) -> MeterReader:
+        """The one reader every command measures channels and sites with.
+
+        Billing, settlement and the ``vee`` command must agree on what the
+        pipeline does to a channel, or ``vee`` shows an operator a result the
+        bill was never computed from.  Built on first use, and again if the
+        feed or the zone has changed since.
+        """
+
+        reader = self._reader
+        if reader is None or reader.feed is not self.feed or reader.zone != self.config.zone:
+            reader = self._reader = MeterReader(self.feed, self.config.zone, self._vee_base())
+        return reader
+
     def billing_options(self, demand_window: int = 30) -> BillingOptions:
         return BillingOptions(
             config=self.config,
@@ -58,6 +79,9 @@ class CliContext:
             vee=self._vee_base(),
             demand_window_minutes=demand_window,
         )
+
+    def settlement_options(self, tolerance: object = "0.005") -> SettlementOptions:
+        return SettlementOptions(config=self.config, vee=self._vee_base(), tolerance=tolerance)
 
     def emit(self, text: str = "") -> None:
         self.writer(text)
@@ -72,58 +96,33 @@ class CliContext:
             )
         return agreement
 
-    def vee_settings(self, key):
-        """The VEE settings every command uses for one channel.
+    def vee_settings(self, key: ChannelKey) -> VeeSettings:
+        """The VEE settings every command uses for one channel."""
 
-        Billing, settlement and the ``vee`` command must agree on what the
-        pipeline does to a channel, or ``vee`` shows an operator a result the
-        bill was never computed from.  This is the one place they come from.
-        """
+        return self.reader.settings_for(self.reference.channel(key))
 
-        return self._vee_base().for_channel(self.reference.channel(key))
-
-    def _vee_base(self):
-        """VEE settings before a channel is known; billing adds the channel itself."""
-
-        from shunt.vee.estimate import EstimationPolicy
-        from shunt.vee.pipeline import VeeSettings
+    def _vee_base(self) -> VeeSettings:
+        """VEE settings before a channel is known; the reader adds the channel itself."""
 
         return VeeSettings(estimation=EstimationPolicy(zone=self.config.zone))
 
-    def channel_series(self, key, start: date, end: date, clean: bool = True):
+    def channel_series(self, key: ChannelKey, start: date, end: date, clean: bool = True) -> IntervalSeries:
         """The series for one channel over a local date range."""
 
-        from shunt.ingest.readings import series_for_channel
-        from shunt.vee.pipeline import run_vee
+        return self.reader.series(self.reference.channel(key), start, end, clean)
 
-        channel = self.reference.channel(key)
-        records = self.feed.intervals_by_channel()
-        series = series_for_channel(
-            records,
-            channel,
-            self.config.zone.day_start(start),
-            self.config.zone.day_start(end),
-        )
-        if not clean:
-            return series
-        return run_vee(series, self.vee_settings(key)).final
+    def channel_vee(self, key: ChannelKey, start: date, end: date) -> VeeOutcome:
+        """Every stage of VEE over one channel, for the ``vee`` command."""
 
-    def site_series(self, site_id: str, start: date, end: date, clean: bool = True):
+        return self.reader.outcome(self.reference.channel(key), start, end)
+
+    def site_series(self, site_id: str, start: date, end: date, clean: bool = True) -> IntervalSeries:
         """The summed import energy of every interval channel at a site."""
 
-        from shunt.domain.enums import ChannelKind, Direction
-        from shunt.series.ops import sum_series
-
-        parts = []
-        for channel in self.reference.channels_for_site(site_id):
-            if not channel.is_interval:
-                continue
-            if channel.kind is not ChannelKind.ENERGY or channel.direction is Direction.EXPORT:
-                continue
-            parts.append(self.channel_series(channel.key, start, end, clean))
-        if not parts:
+        series = self.reader.site_imports(site_id, start, end, clean)
+        if series is None:
             raise CliError("site has no interval energy channels", site_id=site_id)
-        return sum_series(parts)
+        return series
 
     def describe(self) -> str:
         return f"{self.feed.describe()} [{self.config.describe()}]"

@@ -1,4 +1,8 @@
-"""Billing: periods, charge lines, taxes, invoices and the run that makes them."""
+"""Billing: periods, charge lines, taxes, invoices and rebills.
+
+The run that puts them together over a feed is a use case, and lives in
+:mod:`shunt.services.billing`.
+"""
 
 from .adjustments import Adjustment, AdjustmentSet, adjustment_lines
 from .charges import ChargeLine, group_by_kind, lines_from_charges, subtotal_by_period, total_of
@@ -12,15 +16,12 @@ from .determinants import (
 from .invoice import Invoice, InvoiceBuilder, invoice_number
 from .period import BillingPeriod, generate_periods, period_containing, periods_between
 from .rebill import Rebill, cancel_and_rebill, rebill
-from .runner import BillingOptions, BillingRun, bill_agreement, measurements_for, run_billing
 from .taxes import TaxOutcome, TaxRule, TaxTable, apply_taxes
 
 __all__ = [
     "Adjustment",
     "AdjustmentSet",
-    "BillingOptions",
     "BillingPeriod",
-    "BillingRun",
     "ChargeLine",
     "Invoice",
     "InvoiceBuilder",
@@ -31,7 +32,6 @@ __all__ = [
     "TaxTable",
     "adjustment_lines",
     "apply_taxes",
-    "bill_agreement",
     "cancel_and_rebill",
     "demand_window",
     "determinants_by_rate_span",
@@ -41,11 +41,9 @@ __all__ = [
     "group_by_kind",
     "invoice_number",
     "lines_from_charges",
-    "measurements_for",
     "period_containing",
     "periods_between",
     "rebill",
-    "run_billing",
     "subtotal_by_period",
     "total_of",
 ]

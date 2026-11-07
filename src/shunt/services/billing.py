@@ -1,9 +1,9 @@
 """Running a billing cycle.
 
-Everything below has been building to this: take a loaded feed, a billing
-period and a set of options, and produce invoices.  The runner owns the order
-of operations — measure, validate, estimate, reduce to determinants, rate,
-tax, number — and nothing else in the engine needs to know it.
+Take a feed, a billing period and a set of options, and produce invoices.
+This is the use case that owns the order of operations — measure, validate,
+estimate, reduce to determinants, rate, tax, number.  The engine packages it
+calls each do one of those steps and know nothing about the others.
 """
 
 from __future__ import annotations
@@ -12,6 +12,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
 
+from shunt.billing.determinants import (
+    SiteMeasurements,
+    determinants_from_series,
+    determinants_from_spans,
+)
+from shunt.billing.invoice import Invoice, InvoiceBuilder, combined_total
+from shunt.billing.period import BillingPeriod
+from shunt.billing.taxes import TaxTable
 from shunt.core.config import DEFAULT_CONFIG, EngineConfig
 from shunt.core.diagnostics import DiagnosticLog
 from shunt.core.errors import BillingError, RatingError
@@ -20,19 +28,15 @@ from shunt.domain.agreement import Agreement
 from shunt.domain.enums import ChannelKind, Direction
 from shunt.domain.feed import Feed
 from shunt.domain.reference import ReferenceData
-from shunt.ingest.readings import series_for_channel
 from shunt.series.frame import IntervalSeries
 from shunt.series.ops import sum_series
 from shunt.series.quality import summarise
 from shunt.tariff.engine import RatingContext, rate_period
 from shunt.tariff.proration import ProrationBasis
 from shunt.tariff.schedule import spans_for_agreement
-from shunt.vee.pipeline import VeeSettings, run_vee
+from shunt.vee.pipeline import VeeSettings
 
-from .determinants import SiteMeasurements, determinants_from_series, determinants_from_spans
-from .invoice import Invoice, InvoiceBuilder
-from .period import BillingPeriod
-from .taxes import TaxTable
+from .metering import MeterReader
 
 __all__ = ["BillingOptions", "BillingRun", "measurements_for", "bill_agreement", "run_billing"]
 
@@ -76,8 +80,6 @@ class BillingRun:
         return len(self.invoices)
 
     def total(self):
-        from .invoice import combined_total
-
         if not self.invoices:
             return None
         return combined_total(self.invoices, self.invoices[0].currency)
@@ -122,6 +124,7 @@ def measurements_for(
     zone = settings.zone
     start = zone.day_start(period.start_on)
     end = zone.day_start(period.end_on)
+    reader = MeterReader(feed, zone, settings.vee)
     channels = _channels_for(feed.reference, agreement, period)
     if not channels:
         raise BillingError(
@@ -130,7 +133,6 @@ def measurements_for(
             period=period.label,
         )
 
-    interval_records = feed.intervals_by_channel()
     read_groups = feed.reads_by_channel()
 
     imports: list[IntervalSeries] = []
@@ -139,9 +141,8 @@ def measurements_for(
     spans: list[ConsumptionSpan] = []
 
     for channel in channels:
-        if channel.is_interval and channel.key in interval_records:
-            raw = series_for_channel(interval_records, channel, start, end)
-            cleaned = run_vee(raw, settings.vee.for_channel(channel), log=log).final
+        if channel.is_interval and channel.key in reader.records:
+            cleaned = reader.clean_between(channel, start, end, log=log)
             if channel.kind is ChannelKind.REACTIVE:
                 reactives.append(cleaned)
             elif channel.direction is Direction.EXPORT:

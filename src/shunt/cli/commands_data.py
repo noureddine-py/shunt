@@ -136,9 +136,6 @@ def vee(context: CliContext, args: Namespace) -> int:
     except Exception as exc:  # noqa: BLE001 - re-raised as a CLI error
         raise CliError("channel must be written meter:channel", value=args.channel) from exc
 
-    from shunt.vee.pipeline import run_vee
-
-    raw = context.channel_series(key, start, end, clean=False)
-    outcome = run_vee(raw, context.vee_settings(key))
+    outcome = context.channel_vee(key, start, end)
     context.emit(render_vee(outcome, str(key)))
     return 0

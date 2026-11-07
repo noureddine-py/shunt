@@ -29,7 +29,7 @@ from shunt.ingest.commercial import (
     parse_network,
 )
 from shunt.ingest.parties import parse_channels, parse_meters, parse_sites
-from shunt.ingest.readings import parse_intervals, parse_reads, series_for_channel
+from shunt.ingest.readings import parse_intervals, parse_reads
 from shunt.ingest.spec import FEED_SPECS, known_files, spec_for
 from shunt.ingest.tariffs import (
     apply_holidays,
@@ -39,6 +39,7 @@ from shunt.ingest.tariffs import (
     parse_holidays,
     parse_tariffs,
 )
+from shunt.services.metering import series_for_channel
 
 
 class TestSpec:

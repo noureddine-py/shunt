@@ -25,6 +25,7 @@ LAYERS = (
     "billing",
     "settlement",
     "analysis",
+    "services",
     "report",
     "cli",
 )

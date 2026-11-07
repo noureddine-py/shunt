@@ -13,12 +13,12 @@ import pytest
 from shunt.analysis.coincidence import coincidence_report
 from shunt.billing.period import BillingPeriod
 from shunt.billing.rebill import rebill
-from shunt.billing.runner import BillingOptions, bill_agreement, run_billing
 from shunt.billing.taxes import TaxRule, TaxTable
 from shunt.core.config import EngineConfig, lookup_zone
 from shunt.core.units import Quantity
 from shunt.domain.enums import ChargeKind
 from shunt.report.invoice import render_invoice
+from shunt.services.billing import BillingOptions, bill_agreement, run_billing
 from shunt.settlement.statement import build_statement
 
 PERIOD = BillingPeriod(date(2026, 1, 1), date(2026, 1, 16))
@@ -152,7 +152,7 @@ class TestSettlementFromBilling:
             channels = [c for c in sample_feed.reference.channels_for_site(site.site_id) if c.is_interval]
             if not channels:
                 continue
-            from shunt.ingest.readings import series_for_channel
+            from shunt.services.metering import series_for_channel
 
             records = sample_feed.intervals_by_channel()
             series = series_for_channel(
@@ -175,7 +175,7 @@ class TestReportOutput:
         assert "Billing demand" in text
 
     def test_the_system_peak_across_the_feeder_is_found(self, sample_feed):
-        from shunt.ingest.readings import series_for_channel
+        from shunt.services.metering import series_for_channel
 
         zone = OPTIONS.config.zone
         records = sample_feed.intervals_by_channel()

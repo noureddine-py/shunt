@@ -8,11 +8,9 @@ from datetime import datetime
 from shunt.core.errors import IngestError
 from shunt.core.identity import ChannelKey
 from shunt.core.timeutil import floor_to, format_instant
-from shunt.domain.channel import Channel
 from shunt.domain.enums import ReadType
 from shunt.domain.quality import Quality
 from shunt.domain.reading import IntervalRecord, RegisterRead
-from shunt.series.frame import IntervalSeries
 
 from .coerce import (
     field_date,
@@ -26,7 +24,7 @@ from .coerce import (
 from .spec import spec_for
 from .textio import read_records
 
-__all__ = ["parse_reads", "parse_intervals", "series_for_channel"]
+__all__ = ["parse_reads", "parse_intervals"]
 
 
 def parse_reads(text: str) -> tuple[RegisterRead, ...]:
@@ -137,32 +135,3 @@ def _check_grid(record: IntervalRecord, expected: int | None) -> None:
             start=format_instant(record.start),
             minutes=record.duration_minutes,
         )
-
-
-def series_for_channel(
-    records: Mapping[ChannelKey, Sequence[IntervalRecord]],
-    channel: Channel,
-    start: datetime | None = None,
-    end: datetime | None = None,
-) -> IntervalSeries:
-    """Build a dense series for one channel, gaps included.
-
-    Asking for a channel with no data at all is not an error as long as the
-    caller says what range it wanted: the result is a fully missing series,
-    which validation and estimation can then act on.
-    """
-
-    items = records.get(channel.key, ())
-    if not items:
-        if start is None or end is None:
-            raise IngestError("no interval data for channel", channel=str(channel.key))
-        resolution = channel.resolution_minutes or 30
-        return IntervalSeries.blank(start, end, resolution, channel.engineering_unit, channel.key)
-    return IntervalSeries.from_records(
-        list(items),
-        start=start,
-        end=end,
-        resolution_minutes=channel.resolution_minutes,
-        unit=channel.engineering_unit,
-        key=channel.key,
-    )
