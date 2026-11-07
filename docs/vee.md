@@ -28,6 +28,14 @@ interval cannot hide it from the next.
 | `vee.flatline` | runs of identical non-zero values | a stuck register |
 | `vee.zero_run` | long runs of exact zero | reported only, not downgraded; a gap ends a run |
 
+Rules work interval by interval, so a 23- or 25-hour day is validated like any
+other. A run (flatline, zero run) is found wherever it lies, including one
+that starts at the first interval or ends at the last. A value whose
+neighbours average zero is not judged by the spike rule: any multiple of zero
+is zero, so every reading after an idle spell would otherwise be flagged.
+Flagging only ever lowers an interval's quality; an interval that is already
+missing stays missing.
+
 ## Estimation
 
 Four methods, with a fallback when the first cannot run:
@@ -46,6 +54,10 @@ the zone the calendar is read in (`--zone`).
 
 Two rules are absolute: an estimate never overwrites a billable interval, and
 a gap longer than the policy's limit (96 intervals by default) is left alone.
+The limit is inclusive: a gap of exactly 96 intervals is filled. A gap that
+touches either end of the series is left alone unless the policy allows edges,
+and even then interpolation cannot fill it, having only one neighbour, so the
+fallback method has to.
 A month of missing data is an operational problem, not an arithmetic one, and
 `EstimationResult.skipped` says exactly what was left.
 
