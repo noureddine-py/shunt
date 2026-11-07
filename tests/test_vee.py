@@ -274,6 +274,18 @@ class TestEdits:
         with pytest.raises(DataError):
             Edit(channel_key(), instant(), 1, quality=Quality.MISSING)
 
+    def test_an_edit_cannot_pass_itself_off_as_a_measurement(self):
+        with pytest.raises(DataError):
+            Edit(channel_key(), instant(), 1, quality=Quality.ACTUAL)
+        assert Edit(channel_key(), instant(), 1, quality=Quality.ESTIMATED).quality is Quality.ESTIMATED
+
+    def test_an_edit_between_interval_boundaries_is_rejected(self):
+        key = channel_key()
+        built = series([1, 2, 3], key=key)
+        result = apply_edits(built, [Edit(key, instant(hour=1, minute=30), 9)])
+        assert result.series.values == built.values
+        assert result.rejected and "boundary" in result.rejected[0][1]
+
     def test_edit_log_filters(self):
         key = channel_key()
         log = EditLog([Edit(key, instant(), 1), Edit(channel_key("M-2"), instant(hour=2), 2)])

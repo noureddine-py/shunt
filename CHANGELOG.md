@@ -57,6 +57,9 @@ tagged when a layer of the engine becomes usable on its own.
   across a daylight transition, and profile slots are local times of day.
   Both shifted by an hour after a transition before. The command line passes
   `--zone`.
+* An `Edit` can no longer be marked `ACTUAL`, and `apply_edits` rejects an
+  edit stamped between two interval boundaries instead of applying it to the
+  interval that contains the instant.
 
 ## 0.6.0
 

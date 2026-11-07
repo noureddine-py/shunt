@@ -59,7 +59,12 @@ An edit is a human overruling the meter: a channel, an instant, a value, an
 author and a reason. Applying the same edit twice produces the same series. An
 edit for an interval the series does not contain is *rejected*, not ignored —
 it usually means the wrong period was loaded, and silently dropping it would
-leave the operator believing a correction was made.
+leave the operator believing a correction was made. An edit whose instant is
+not the start of an interval is rejected for the same reason.
+
+An edited value is marked `EDITED` by default, or `ESTIMATED` if the edit says
+so. It can never be marked `ACTUAL`: a value typed in by a person is not a
+measurement.
 
 ## Reading the result
 
