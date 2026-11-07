@@ -8,7 +8,7 @@ from conftest import instant, minimal_feed
 
 from shunt.core.diagnostics import DiagnosticLog
 from shunt.core.identity import ChannelKey
-from shunt.errors import DataError, IngestError
+from shunt.errors import DataError, IngestError, TariffError
 from shunt.ingest.catalog import DirectorySource, MappingSource, load_feed, missing_files
 from shunt.ingest.commercial import parse_accounts, parse_agreements, parse_cycles, parse_network
 from shunt.ingest.parties import parse_channels, parse_meters, parse_sites
@@ -85,6 +85,11 @@ class TestParties:
         channels = parse_channels("meter_id,channel_id,multiplier\nM-1,1,\n")
         assert channels[0].multiplier == Decimal(1)
 
+    def test_a_zero_multiplier_is_refused_rather_than_read_as_one(self):
+        with pytest.raises(DataError) as caught:
+            parse_channels("meter_id,channel_id,multiplier\nM-1,1,0\n")
+        assert caught.value.context["line"] == 2
+
     def test_meters_collect_their_channels(self):
         channels = parse_channels("meter_id,channel_id\nM-1,1\nM-1,2\n")
         meters = parse_meters("meter_id,site_id\nM-1,S-1\n", channels)
@@ -144,6 +149,11 @@ class TestCommercial:
         assert len(model.substations) == 1 and len(model.feeders) == 2
         assert model.loss_factor_for("F-2", None) == Decimal("1.04")
 
+    def test_a_feeder_without_a_loss_percent_has_no_losses(self):
+        model = parse_network("feeder_id,substation_id,loss_percent\nF-1,SUB,\nF-2,SUB,0\n")
+        assert model.feeders.require("F-1").loss_percent == Decimal(0)
+        assert isinstance(model.feeders.require("F-2").loss_percent, Decimal)
+
 
 class TestTariffs:
     def test_clock_times_parse_including_midnight_end(self):
@@ -182,6 +192,16 @@ class TestTariffs:
         with pytest.raises(IngestError) as caught:
             parse_tariffs(text)
         assert caught.value.context["column"] == "amount"
+
+    def test_a_zero_power_factor_threshold_is_refused_rather_than_defaulted(self):
+        text = (
+            "tariff_code,effective_from,component_code,component_kind,rate,power_factor_threshold\n"
+            "T,2026-01-01,PF,reactive,0.01,0\n"
+        )
+        with pytest.raises(TariffError):
+            parse_tariffs(text)
+        defaulted = parse_tariffs(text.replace(",0\n", ",\n"))
+        assert defaulted[0].versions[0].components[0].power_factor_threshold == Decimal("0.95")
 
     def test_components_of_one_version_are_gathered(self):
         text = (

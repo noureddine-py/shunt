@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from decimal import Decimal
 
 from ..core.registry import Registry
 from ..core.textio import read_records
@@ -13,6 +14,7 @@ from ..model.enums import CustomerClass, CycleKind, ServiceVoltage
 from ..model.network import Feeder, LossFactors, NetworkModel, Substation
 from .coerce import (
     field_date,
+    field_decimal,
     field_enum,
     field_int,
     field_text,
@@ -169,7 +171,7 @@ def parse_network(text: str) -> NetworkModel:
                 substation_id=substation_id,
                 name=field_text(row, "name", ""),
                 nominal_voltage=field_enum(row, "nominal_voltage", ServiceVoltage.parse, ServiceVoltage.PRIMARY),
-                loss_percent=optional_decimal(row, "loss_percent") or 0,
+                loss_percent=field_decimal(row, "loss_percent", Decimal(0)),
             )
             feeders.add(feeder.feeder_id, feeder)
     model = NetworkModel(substations, Registry("feeder"), LossFactors())
